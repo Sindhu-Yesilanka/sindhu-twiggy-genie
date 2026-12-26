@@ -1,10 +1,12 @@
 ﻿# Twiggy Genie
 
-**Live URL** — pending deployment and external verification.
+**[Open Twiggy Genie](https://sindhu-twiggy-genie.onrender.com/)** · [MCP endpoint](https://sindhu-twiggy-genie.onrender.com/mcp) · [Public verification](docs/RELEASE.md)
+
+Render Free can take time to wake after 15 minutes of inactivity. If the first page load stalls, allow the service to start and check [health](https://sindhu-twiggy-genie.onrender.com/health) and [readiness](https://sindhu-twiggy-genie.onrender.com/ready). Both should return HTTP 200.
 
 Order simulated meals across six Indian cities through streaming web chat or an authenticated MCP client. Discover dishes, edit a shared chat and UI cart, preview an order, confirm, track and cancel. No payments or physical deliveries.
 
-**Local candidate.** Auth, commerce, all eight MCP tools, agent routing, safety checks and evaluation are implemented. Public deployment and hidden tests are unverified. [Architecture and trade-offs](ARCHITECTURE.md) · [Connection guide](docs/MCP_CONNECTION.md) · [Tool schemas](docs/mcp-tools.json)
+**Live release [RC3](https://github.com/Sindhu-Yesilanka/sindhu-twiggy-genie/tree/twiggy-mandatory-rc.3).** Public checks covered authentication, discovery, all eight MCP tools, guardrails and simulated checkout. The evaluation below ran locally. Organizer hidden tests remain unknown. [Architecture and trade-offs](ARCHITECTURE.md) · [Connection guide](docs/MCP_CONNECTION.md) · [Tool schemas](docs/mcp-tools.json)
 
 ## Run locally
 
@@ -29,7 +31,7 @@ Get-FileHash data/raw/1797832421911-twiggy_genie_v1.zip -Algorithm SHA256
 
 Create a fresh account with a unique email and password, Delhi, vegetarian preferences and a test address. Log out and log back in with those details. No shared password is needed. A saved address may include a delivery pin. Without one ETA uses city coordinates. Try “Add one D1702 to my cart”, “Make it two”, then review and confirm. Hard limits apply to explicit requests. The saved default budget is advisory.
 
-For an independent evaluator identity send **POST /api/eval/token** with application/json to the backend.
+For an independent evaluator identity send an HTTP POST with `Content-Type: application/json` to `https://sindhu-twiggy-genie.onrender.com/api/eval/token`.
 
 ```json
 {"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}
@@ -95,12 +97,11 @@ The earlier 8G browser and Inspector checks passed three Chrome journeys and all
 |MCP and web agent|Codex assisted with SDK adapters, policy, React and browser tests. Gemini proposes language-driven actions. Inspector and scripted adversarial cases check the boundaries.|
 |Evaluation and release|Codex assisted with the local rubric, analysis, delivery estimates, cart synchronization, substitutions and regression documentation. The full-run table retains both unsuccessful attempts.|
 |Targeted corrections|Codex assisted with generic meal searches, preview handling, interrupted-response tests and release preparation.|
+|Production release|Codex assisted with admission limits, runtime role checks, regression tests, Render deployment, public smoke tests and documentation.|
 
 ## Hosting
 
-See the [single-host deployment checklist](deploy/README.md). Public availability has not been verified.
-
-Provision the archive, secrets and schema separately. Build frontend/dist, serve through [Caddy](deploy/Caddyfile) with TWIGGY_HOST set to the actual DNS name and backend bound to loopback as above. Review [proxy and origin rules](docs/MCP_CONNECTION.md). Apply rate limits at the edge. Verify public HTTPS with fresh credentials before submission.
+The [Render service](deploy/RENDER.md) serves the static build, API, chat and MCP on one HTTPS origin. It uses a dedicated Neon runtime role. Catalogue provisioning and migrations are separate from web startup. The [Caddy guide](deploy/README.md) covers an alternative VM setup. For retry and availability guidance see [operations](ARCHITECTURE.md#operations).
 
 ## Three-line submission description
 

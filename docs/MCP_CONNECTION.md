@@ -1,5 +1,13 @@
 # Connecting to Twiggy Genie over Streamable HTTP
 
+## Public evaluator and MCP Inspector
+
+1. Check [readiness](https://sindhu-twiggy-genie.onrender.com/ready). Allow startup time after idle. Send a POST to `https://sindhu-twiggy-genie.onrender.com/api/eval/token` using an HTTPS client, the JSON profile below and `Content-Type: application/json`. Each successful call creates a separate profile.
+2. Open a trusted local MCP Inspector. Select **Streamable HTTP** and enter `https://sindhu-twiggy-genie.onrender.com/mcp` with no trailing slash. Use the local Inspector proxy to avoid browser cross-origin requests. Keep the proxy private.
+3. Configure the Authorization header as `Bearer <token>`, substituting only the returned token value. If the client adds the Bearer scheme, enter just the token. Keep it out of URLs, screenshots and terminal history. No Gemini or database credential is needed.
+4. Connect, open **Tools** and select **List Tools**. Expect eight. Follow the examples below using original IDs returned by discovery, inspect each result and wait for consent at checkout. All orders are simulated.
+5. A 401 requires a valid session. On 429 wait for the indicated Retry-After interval. On 413 reduce the body to at most 1 MiB. Disconnect and clear the header after testing. To revoke the session send an authenticated POST to `/api/auth/logout` before discarding the bearer.
+
 The combined application entry point is `backend.app.main:app`. Connect to **/mcp** with no trailing slash. Do not expose the separate loopback-only compatibility experiment.
 
 ## Server configuration

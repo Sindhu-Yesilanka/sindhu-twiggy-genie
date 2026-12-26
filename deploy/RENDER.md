@@ -1,6 +1,6 @@
-# Render Free rehearsal • single origin
+# Render Free deployment • single origin
 
-Plan only. Use the Render dashboard after release and hosting approval. The existing [VM guide](README.md) is an alternative. No public URL has been verified.
+[Twiggy Genie](https://sindhu-twiggy-genie.onrender.com/) runs the [RC3 application](https://github.com/Sindhu-Yesilanka/sindhu-twiggy-genie/tree/twiggy-mandatory-rc.3). See the [verification record](../docs/RELEASE.md) for the public checks. The [VM guide](README.md) is an alternative.
 
 ## Prepare privately
 

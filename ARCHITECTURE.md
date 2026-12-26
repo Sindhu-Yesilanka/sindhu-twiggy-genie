@@ -30,4 +30,10 @@ Use a valid saved pin for a destination-specific estimate. A text-only address c
 
 ## Operations
 
-Serve the static build and API on one origin using the [example proxy](deploy/Caddyfile). Keep the internal MCP loopback route available to Genie. Disable body, token and query logging. Secure and rate-limit account creation, token issuance and model traffic upstream. Monitor authenticated probes in addition to catalogue health. A healthy catalogue can coexist with unavailable database services.
+The [live RC3 service](https://sindhu-twiggy-genie.onrender.com/) uses Render Free. Render terminates TLS and forwards to one Uvicorn worker. The [entry point](deploy/render_app.py) serves the built React client, REST routes, POST chat event stream and [Streamable HTTP MCP](https://sindhu-twiggy-genie.onrender.com/mcp) on one origin. Genie accesses MCP over loopback with the user's bearer. The public service uses the Render hostname and checks supplied origins. Caddy is only used in the alternative VM design.
+
+Startup checks the runtime role, independently pinned Neon identity, schema revision 0004 and decoded catalogue checksum. Only the frontend build is mounted as static content. Database connections use certificate and hostname verification. The runtime role cannot migrate the schema. Check [/health](https://sindhu-twiggy-genie.onrender.com/health) for catalogue liveness and [/ready](https://sindhu-twiggy-genie.onrender.com/ready) for database identity and revision. Neither probe asserts Gemini availability.
+
+The [request guard](backend/app/limits.py) checks declared and received sizes before dispatch, including chunked input. It bounds each body at 1 MiB and streams responses without buffering them. Admission counters use the connection peer, authenticated user or bearer digest. One active chat per user prevents overlapping turns. A proxy peer can be shared by several people. Restarting the single worker resets its counters. See [limits and trade-offs](deploy/RENDER.md#rc3-candidate-safeguards).
+
+After idle spin-down, allow the service to wake before starting a client session. Respect Retry-After on 429. A timeout during checkout requires checking order history before any further write. The [public test record](docs/RELEASE.md) describes the scope of live verification.
