@@ -10,10 +10,23 @@ from fastapi import HTTPException
 from fastapi.staticfiles import StaticFiles
 
 from backend.app.config import ROOT, DatabaseSettings
-from backend.app.database import application_engine
+from backend.app.database import _url, application_engine
 from backend.migrations.targets import expected_identity, verify_connection
 
 ARCHIVE_HASH = "c05d33d4d9099778d618b759b38c6c995690047e83b50cb12ba56ad35ce5c68f"
+
+
+def runtime_settings():
+    forbidden = {"TEST_DATABASE_URL", "TEST_MIGRATION_IDENTITY", "PRODUCTION_DATABASE_URL",
+                 "PRODUCTION_ROLE", "PRODUCTION_RUNTIME_DATABASE_URL", "DEV_DATABASE_URL",
+                 "DEVELOPMENT_DATABASE_URL", "GOOGLE_API_KEY"}
+    if forbidden.intersection(key.upper() for key in os.environ) or (ROOT / ".env").exists():
+        raise RuntimeError("Remove conflicting local, test or owner configuration")
+    settings = DatabaseSettings(_env_file=None)
+    target = _url(settings.database_url)
+    if target.username != "twiggy_runtime" or not target.host.endswith(".neon.tech"):
+        raise RuntimeError("Expected the dedicated Neon runtime role")
+    return settings, expected_identity(settings, "app")
 
 
 def check_database(engine, identity):
@@ -31,16 +44,13 @@ def create():
     os.environ["MCP_ALLOWED_ORIGINS"] = json.dumps([f"https://{host}"])
     if not all(os.environ.get(key) for key in ("GEMINI_MODEL", "GEMINI_API_KEY", "DATABASE_URL")):
         raise RuntimeError("Missing production configuration")
-    if os.environ.get("TEST_DATABASE_URL"):
-        raise RuntimeError("Remove test credentials from the service")
+    settings, identity = runtime_settings()
 
     secret = Path(os.environ.get("CATALOG_B64_FILE", "/etc/secrets/catalog.b64"))
     archive = base64.b64decode(b"".join(secret.read_bytes().split()), validate=True)
     if hashlib.sha256(archive).hexdigest() != ARCHIVE_HASH:
         raise RuntimeError("Incorrect catalogue archive")
 
-    settings = DatabaseSettings()
-    identity = expected_identity(settings, "app")
     engine = application_engine(settings)
     try:
         check_database(engine, identity)

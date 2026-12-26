@@ -2,6 +2,7 @@
 import json
 import re
 from contextlib import asynccontextmanager
+from hashlib import sha256
 from urllib.parse import urlsplit
 
 from fastapi import HTTPException
@@ -140,7 +141,8 @@ def manager_for(security):
 def authenticate(request):
     engine, _ = services(request)
     with transaction(engine) as session:
-        identity(request, session)
+        _, token = identity(request, session)
+        request.app.state.limits.admit(("mcp", sha256(token.encode()).digest(), 60, 60))
 
 
 class ProtectedTransport:
@@ -162,7 +164,8 @@ class ProtectedTransport:
             try:
                 await run_in_threadpool(authenticate, request)
             except HTTPException as exc:
-                response = JSONResponse({"error": "unauthorized" if exc.status_code == 401 else "unavailable"},
+                error = {401: "unauthorized", 429: "rate_limited"}.get(exc.status_code, "unavailable")
+                response = JSONResponse({"error": error},
                                         exc.status_code, headers=exc.headers)
             except Exception:
                 response = JSONResponse({"error": "unavailable"}, 503)

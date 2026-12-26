@@ -118,7 +118,10 @@ class ScriptedChat(ChatCase):
                 self.assertEqual(json.loads(next(lines)[6:])["delta"], "Which dish ")
                 busy = self.http.post("/api/chat", headers=self.auth,
                                       json={"message": "yes", "conversation_id": cid})
-                self.assertEqual(busy.status_code, 409)
+                self.assertEqual(busy.status_code, 429)
+                self.assertGreater(int(busy.headers["retry-after"]), 0)
+                second = self.http.post("/api/chat", headers=self.auth, json={"message": "Hello"})
+                self.assertEqual(second.status_code, 429)
                 release.set()
                 remaining = list(lines)
                 self.assertIn("event: done", remaining)

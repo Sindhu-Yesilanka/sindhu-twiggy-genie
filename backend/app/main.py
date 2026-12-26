@@ -17,6 +17,7 @@ from .catalog import Catalog
 from .catalog_queries import read_menu, search_catalogue
 from .config import DatabaseSettings, dataset_path
 from .database import application_engine
+from .limits import Limits, RequestGuard
 from .schemas import (
     HealthResponse, MenuResponse, RestaurantResponse, RestaurantSearchParams,
     RestaurantSearchResponse,
@@ -63,6 +64,8 @@ def create_rest_app(dataset: str | Path | None = None, *, engine: Engine | None 
             del app.state.catalog
 
     app = FastAPI(title="Twiggy Genie", lifespan=lifespan)
+    app.state.limits = Limits()
+    app.add_middleware(RequestGuard, limits=app.state.limits)
     app.include_router(router)
     app.include_router(cart_router)
     app.state.order_clock = database_time

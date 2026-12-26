@@ -36,6 +36,7 @@ def claim(request, conversation_id):
     engine, _ = services(request)
     with transaction(engine) as session:
         owner, token = identity(request, session)
+        request.app.state.limits.start_chat(request.scope, owner)
         if conversation_id:
             row = session.scalar(sa.select(Conversation).filter_by(
                 id=conversation_id, user_id=owner).with_for_update())
