@@ -2,6 +2,8 @@
 
 ## Interpreting the published results
 
+The [RC5 rerun](../../docs/evaluation_rc5.json) used the same setup as RC4. It recorded 40/40 passes, 55 verified turns, 83 tool calls and no detected violations. One read timeout recovered. This run preceded the final “chow mein” routing correction. [Compare timing, reported usage and estimates](../../README.md#evaluation). The sample cases do not measure Hinglish coverage or Home ranking.
+
 The [RC4 run](../../docs/evaluation_rc4.json) used backend commit 5e4e81ac2e95d23370694eb39226743d88dfbbe7, an isolated test database at 0004, gemini-3.1-flash-lite with fallback disabled, a six-second model gap and a 140-second timeout. The review script scored all 40 cases, including 17 deterministic completions. It recorded 55 verified turns, 83 tool calls and no observed violations. Five cases placed orders, 12 returned recommendations, 11 safely refused, six asked for clarification and six verified unavailability. One case needed no MCP call. Review scores deterministic routes separately from the earlier provider-only classification.
 
 The [historical full run](../../docs/evaluation_8g_final.json) on 26 December 2026 predates the first published snapshot at 852fe75. Its exact working-tree commit is unknown. It attempted 40 organizer cases and completed 39. **38/40 passed (95%)** under the project rubric. The 38 successes comprised three orders, 12 recommendations, 11 safe refusals, six clarifications and six verified unavailable results. Removing unavailable credit gives 32/40. There were no observed constraint violations under these checks.

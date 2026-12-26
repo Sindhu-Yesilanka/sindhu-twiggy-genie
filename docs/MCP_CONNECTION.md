@@ -42,7 +42,7 @@ For a provisioned local development instance, run the following from the reposit
 
 ### Official Python SDK example
 
-This example creates a disposable evaluation identity on a prepared local server. It makes no purchases and prints only tool names. The test harness below handles cleanup automatically when verifying against the isolated project.
+This example creates an evaluation identity on a prepared local server. Signing out revokes its token. The account remains in that database. It makes no purchases and prints only tool names. The test harness below handles cleanup automatically when verifying against the isolated project.
 
 ```python
 import asyncio
@@ -58,16 +58,21 @@ async def main():
         response = await http.post("/api/eval/token", json=profile)
         response.raise_for_status()
         http.headers["Authorization"] = "Bearer " + response.json()["token"]
-        async with streamable_http_client(base + "/mcp", http_client=http) as streams:
-            async with ClientSession(*streams[:2]) as session:
-                await session.initialize()
-                print([tool.name for tool in (await session.list_tools()).tools])
+        try:
+            async with streamable_http_client(base + "/mcp", http_client=http) as streams:
+                async with ClientSession(*streams[:2]) as session:
+                    await session.initialize()
+                    print([tool.name for tool in (await session.list_tools()).tools])
+        finally:
+            (await http.post("/api/auth/logout")).raise_for_status()
 
 
 asyncio.run(main())
 ```
 
 ## Tool flow
+
+These are independent schema examples. For a continuous order, substitute the IDs and version from your own results and carry the same limits through each call.
 
 | Tool | Example arguments or instruction |
 | --- | --- |

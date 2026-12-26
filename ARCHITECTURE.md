@@ -196,10 +196,9 @@ sequenceDiagram
     Agent->>Agent: Authenticate and claim turn
     Agent-->>UI: Conversation event
     Agent->>MCP: Initialize with bearer
+    Agent->>Agent: Normalize supported Hinglish and extract hard limits
     Agent->>MCP: List tools
-    alt Generic search
-        Agent->>Agent: Extract hard limits
-    else Needs planning
+    opt Needs planning
         Agent->>AI: Request and context
         AI-->>Agent: Proposed search
     end

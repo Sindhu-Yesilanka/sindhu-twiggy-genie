@@ -10,7 +10,7 @@
 ![TypeScript 5.9](https://img.shields.io/badge/TypeScript-5.9-3178C6)
 ![MCP Python SDK 1.30](https://img.shields.io/badge/MCP_Python_SDK-1.30-473D66)
 
-![Twiggy Genie desktop home with Bengaluru suggestions, chat prompts and an empty cart](docs/assets/home.jpg)
+![Twiggy Genie desktop home with Bengaluru meal-period suggestions, chat prompts and an empty cart](docs/assets/home.jpg)
 
 ## Browse or ask Genie
 
@@ -25,6 +25,13 @@ Try “Bhai, ₹300 ke andar kuch spicy veg khana chahiye” and “Peanuts bilk
 Use “Checkout dikhao” for a preview. “Nahi, order mat karo” declines it. “Haan, order confirm karo” requires an active preview and a separate second approval above ₹2,000. A casual “haan” alone cannot place an order. Ask “Mera order kahan hai?” about an order placed in this conversation.
 
 Home highlights up to two in-budget picks for the current meal period in India. The [meal rules](ARCHITECTURE.md#meal-periods-and-hinglish) use dish names and label fallback results. The catalogue has no meal-time labels. Hinglish covers common Roman-script phrases, not every dialect or spelling. For ambiguous requests, use a card or restate one change at a time.
+
+<details>
+<summary>See a Hinglish request and its budget and spice filters</summary>
+
+![Genie answers a Hinglish request for spicy vegetarian food within ₹300](docs/assets/hinglish.png)
+
+</details>
 
 ## Try a conversation
 
@@ -49,7 +56,7 @@ A restaurant can satisfy a price filter and a diet filter with two different dis
   <img src="docs/assets/mobile.jpg" width="21%" alt="Mobile chat home with recommendations and cart shortcut">
 </p>
 
-Captured from the isolated RC4 production build with a synthetic account. The order was cancelled after capture. The mobile view uses a 390 × 844 browser viewport.
+Captured from the isolated RC5 production build with synthetic accounts. The order was cancelled after capture. The mobile view uses a 390 × 844 browser viewport.
 
 </details>
 
@@ -138,7 +145,7 @@ Edit the ignored root `.env` privately. [The template](.env.example) includes to
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | `<server-only key>` and `gemini-3.1-flash-lite` |
 | `GENIE_MCP_URL` | `http://127.0.0.1:8000/mcp` |
 
-Use the [migration guide](docs/MIGRATIONS.md) to prepare revision `0004` before starting. Leave unused test variables unset. Never use production credentials for development or tests.
+Use the [migration guide](docs/MIGRATIONS.md) to prepare revision `0004` before starting. Comment out unused test variables in the copied file. Never use production credentials for development or tests.
 
 ```sh
 python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers
