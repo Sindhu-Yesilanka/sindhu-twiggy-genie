@@ -1,0 +1,15 @@
+{$TWIGGY_HOST} {
+    root * /srv/twiggy/frontend/dist
+    @service path /api/* /mcp /health
+    handle @service {
+        request_body {
+            max_size 1MB
+        }
+        reverse_proxy 127.0.0.1:8000 {
+            flush_interval -1
+        }
+    }
+    handle {
+        file_server
+    }
+}

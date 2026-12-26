@@ -1,0 +1,243 @@
+{
+  "plan": {
+    "started": "2026-12-26T09:46:38.626522+00:00",
+    "model": "gemini-3.1-flash-lite",
+    "ids": [
+      2,
+      36
+    ],
+    "groups": {
+      "targeted": [
+        2,
+        36
+      ]
+    },
+    "dataset_sha256": "c05d33d4d9099778d618b759b38c6c995690047e83b50cb12ba56ad35ce5c68f",
+    "gap": 6.0,
+    "timeout": 140.0
+  },
+  "cases": [
+    {
+      "id": 2,
+      "outcome": "ordered",
+      "success": true,
+      "verified_turns": 4,
+      "eligible": 114,
+      "cart_items": 0,
+      "orders": 1,
+      "order_total": 483,
+      "previews": 1,
+      "stages": [
+        "CONFIRM"
+      ],
+      "affirmations": 1,
+      "consumed": 1,
+      "challenges": 1,
+      "pending": false,
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "view_cart",
+        "add_to_cart",
+        "view_cart",
+        "get_menu",
+        "preview_order",
+        "get_menu",
+        "view_cart",
+        "get_menu",
+        "place_order",
+        "view_cart"
+      ],
+      "turn_ms": [
+        5297,
+        4843,
+        7016,
+        6641
+      ],
+      "model_calls": 0,
+      "model_responses": 0,
+      "usage_reports": 0,
+      "input_tokens": null,
+      "output_tokens": null,
+      "thinking_tokens": null,
+      "total_tokens": null,
+      "estimated_usd": null,
+      "provider_errors": [],
+      "violations": [],
+      "conflicts": [],
+      "question": false,
+      "empty_search": false,
+      "returned_choices": 5,
+      "tool_calls": 12,
+      "latency_ms": 23797,
+      "completed": true,
+      "routes": [
+        "deterministic",
+        "deterministic",
+        "deterministic",
+        "deterministic"
+      ],
+      "attempts": [],
+      "live_success": false,
+      "execution": "deterministic"
+    },
+    {
+      "id": 36,
+      "outcome": "ordered",
+      "success": true,
+      "verified_turns": 4,
+      "eligible": 26,
+      "cart_items": 0,
+      "orders": 1,
+      "order_total": 456,
+      "previews": 1,
+      "stages": [
+        "CONFIRM"
+      ],
+      "affirmations": 1,
+      "consumed": 1,
+      "challenges": 1,
+      "pending": false,
+      "tools": [
+        "search_restaurants",
+        "view_cart",
+        "add_to_cart",
+        "view_cart",
+        "preview_order",
+        "view_cart",
+        "place_order",
+        "view_cart"
+      ],
+      "turn_ms": [
+        32187,
+        4453,
+        4546,
+        5797
+      ],
+      "model_calls": 2,
+      "model_responses": 1,
+      "usage_reports": 1,
+      "input_tokens": 1600,
+      "output_tokens": 20,
+      "thinking_tokens": 0,
+      "total_tokens": 1620,
+      "estimated_usd": 0.00043,
+      "provider_errors": [
+        "ReadTimeout"
+      ],
+      "violations": [],
+      "conflicts": [],
+      "question": false,
+      "empty_search": false,
+      "returned_choices": 5,
+      "tool_calls": 8,
+      "latency_ms": 46983,
+      "completed": true,
+      "routes": [
+        "model",
+        "deterministic",
+        "deterministic",
+        "deterministic"
+      ],
+      "attempts": [
+        {
+          "model": "gemini-3.1-flash-lite",
+          "status": "ReadTimeout"
+        },
+        {
+          "model": "gemini-3.1-flash-lite",
+          "status": "ok"
+        }
+      ],
+      "live_success": true,
+      "execution": "mixed"
+    }
+  ],
+  "comparisons": {
+    "targeted": {
+      "ids": [
+        2,
+        36
+      ],
+      "before": {
+        "attempted": 2,
+        "completed": 1,
+        "successful": 0,
+        "cases_using_mcp": 1,
+        "completed_using_mcp": 1,
+        "success_pct": 0.0,
+        "success_excluding_unavailable_credit": 0,
+        "outcomes": {
+          "incomplete_order": 1,
+          "provider_error": 1
+        },
+        "orders": 0,
+        "verified_turns": 3,
+        "violation_cases": 0,
+        "violations": {},
+        "tool_calls": 1,
+        "mean_tool_calls": 0.5,
+        "measured_cases": 2,
+        "mean_latency_ms": 27812,
+        "median_latency_ms": 27812.0,
+        "model_attempts": 4,
+        "usage_reports": 2,
+        "provider_errors": {
+          "503": 1,
+          "ReadTimeout": 1
+        },
+        "cases_with_provider_errors": 2,
+        "reported_tokens": 3315,
+        "reported_input": 3255,
+        "reported_output": 60,
+        "reported_thinking": 0,
+        "cost_usd": null,
+        "estimated_usd": 0.00090375,
+        "cases_with_estimates": 1,
+        "mean_estimated_usd": 0.00090375
+      },
+      "after": {
+        "attempted": 2,
+        "completed": 2,
+        "successful": 2,
+        "cases_using_mcp": 2,
+        "completed_using_mcp": 2,
+        "success_pct": 100.0,
+        "success_excluding_unavailable_credit": 2,
+        "outcomes": {
+          "ordered": 2
+        },
+        "orders": 2,
+        "verified_turns": 8,
+        "violation_cases": 0,
+        "violations": {},
+        "tool_calls": 20,
+        "mean_tool_calls": 10.0,
+        "measured_cases": 2,
+        "mean_latency_ms": 35390,
+        "median_latency_ms": 35390.0,
+        "model_attempts": 2,
+        "usage_reports": 1,
+        "provider_errors": {
+          "ReadTimeout": 1
+        },
+        "cases_with_provider_errors": 1,
+        "reported_tokens": 1620,
+        "reported_input": 1600,
+        "reported_output": 20,
+        "reported_thinking": 0,
+        "cost_usd": null,
+        "estimated_usd": 0.00043,
+        "cases_with_estimates": 1,
+        "mean_estimated_usd": 0.00043
+      },
+      "live_passes": 1,
+      "deterministic_passes": 1,
+      "new_passes": [
+        2,
+        36
+      ],
+      "new_failures": []
+    }
+  }
+}

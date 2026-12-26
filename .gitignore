@@ -37,3 +37,48 @@ Thumbs.db
 # Local competition dataset
 data/raw/
 *.zip
+
+# Local experiments and private working files
+experiments/
+scratch/
+outputs/
+tmp/
+debug/
+private_notes/
+.ipynb_checkpoints/
+
+# Local PostgreSQL storage, dumps and generated reports
+pgdata/
+postgres-data/
+*.dump
+*.backup
+*.sql.gz
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+*.egg-info/
+.coverage.*
+.mcp-inspector/
+
+# Local backups, credential exports and database snapshots
+backups/
+*.bak
+*.sql
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+*.p12
+*.pfx
+*.jks
+*.env
+.envrc
+.netrc
+.pgpass
+.npmrc
+secrets/
+credentials*.json
+*service-account*.json
+*.jsonl
+*.har
+*.trace

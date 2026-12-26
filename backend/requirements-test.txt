@@ -1,0 +1,2 @@
+-r requirements.txt
+# unittest is built in. MCP now requires HTTPX at runtime.

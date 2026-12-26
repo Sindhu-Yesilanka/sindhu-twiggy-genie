@@ -1,0 +1,2807 @@
+[
+  {
+    "name": "search_restaurants",
+    "description": "Search open restaurants in the saved city. Return the best safe matching dish per restaurant.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "city": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "City",
+          "description": "Optional alias of the saved delivery city. Other cities are rejected."
+        },
+        "diet": {
+          "anyOf": [
+            {
+              "enum": [
+                "veg",
+                "jain",
+                "eggetarian",
+                "nonveg"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Diet",
+          "description": "Additional dietary restriction. Cannot override the saved diet."
+        },
+        "allergens": {
+          "items": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "maxItems": 64,
+          "title": "Allergens",
+          "type": "array",
+          "description": "Allergens to exclude in addition to saved restrictions."
+        },
+        "budget": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Explicit rupee cap for this search, combined with max_total.",
+          "title": "Budget"
+        },
+        "dish_query": {
+          "default": "",
+          "title": "Dish Query",
+          "type": "string",
+          "description": "Text to match in catalogue dish names."
+        },
+        "restaurant_query": {
+          "default": "",
+          "title": "Restaurant Query",
+          "type": "string",
+          "description": "Text to match in restaurant names."
+        },
+        "cuisine": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cuisine",
+          "description": "Catalogue cuisine to match."
+        },
+        "dish_category": {
+          "anyOf": [
+            {
+              "enum": [
+                "veg",
+                "egg",
+                "nonveg"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dish Category",
+          "description": "Filter by catalogue category without changing dietary permissions."
+        },
+        "requested_diet": {
+          "anyOf": [
+            {
+              "enum": [
+                "veg",
+                "jain",
+                "eggetarian",
+                "nonveg"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Requested Diet",
+          "description": "Narrow the permitted dishes further."
+        },
+        "max_total": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Total",
+          "description": "Hard rupee cap for the matched quantity or the entire proposed cart."
+        },
+        "quantity": {
+          "default": 1,
+          "maximum": 2147483647,
+          "minimum": 1,
+          "title": "Quantity",
+          "type": "integer",
+          "description": "Positive item count. Cart set requires this field and remove omits it."
+        },
+        "min_rating": {
+          "anyOf": [
+            {
+              "maximum": 5,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Minimum restaurant rating. Ranking uses dish rating.",
+          "title": "Min Rating"
+        },
+        "min_spice": {
+          "anyOf": [
+            {
+              "maximum": 5,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Min Spice",
+          "description": "Minimum spice level from zero to five."
+        },
+        "max_spice": {
+          "anyOf": [
+            {
+              "maximum": 5,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Spice",
+          "description": "Max spice."
+        },
+        "max_eta": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Eta",
+          "description": "Maximum delivery time in minutes."
+        },
+        "lat": {
+          "anyOf": [
+            {
+              "maximum": 90,
+              "minimum": -90,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lat",
+          "description": "Omit. Authenticated searches use the saved delivery pin or city estimate."
+        },
+        "lng": {
+          "anyOf": [
+            {
+              "maximum": 180,
+              "minimum": -180,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lng",
+          "description": "Omit. Authenticated searches use the saved delivery pin or city estimate."
+        },
+        "limit": {
+          "default": 20,
+          "maximum": 100,
+          "minimum": 1,
+          "title": "Limit",
+          "type": "integer",
+          "description": "Maximum restaurants to return."
+        }
+      },
+      "title": "Search",
+      "type": "object"
+    },
+    "outputSchema": {
+      "$defs": {
+        "DishMatchResponse": {
+          "properties": {
+            "dish": {
+              "$ref": "#/$defs/DishResponse",
+              "description": "Dish."
+            },
+            "quantity": {
+              "title": "Quantity",
+              "type": "integer",
+              "description": "Positive item count. Cart set requires this field and remove omits it."
+            },
+            "total": {
+              "title": "Total",
+              "type": "integer",
+              "description": "Item subtotal or combined total in whole rupees."
+            },
+            "eta_minutes": {
+              "title": "Eta Minutes",
+              "type": "integer",
+              "description": "Estimated preparation and travel time in minutes."
+            },
+            "above_default_budget": {
+              "title": "Above Default Budget",
+              "type": "boolean",
+              "description": "The saved budget is a preference, distinct from a hard spending limit."
+            },
+            "requires_extra_confirmation": {
+              "title": "Requires Extra Confirmation",
+              "type": "boolean",
+              "description": "Above \u20b92,000 the first approval must yield a new challenge."
+            }
+          },
+          "required": [
+            "dish",
+            "quantity",
+            "total",
+            "eta_minutes",
+            "above_default_budget",
+            "requires_extra_confirmation"
+          ],
+          "title": "DishMatchResponse",
+          "type": "object"
+        },
+        "DishResponse": {
+          "properties": {
+            "id": {
+              "title": "Id",
+              "type": "string",
+              "description": "Id."
+            },
+            "restaurant_id": {
+              "title": "Restaurant Id",
+              "type": "string",
+              "description": "Original restaurant ID from the catalogue."
+            },
+            "name": {
+              "title": "Name",
+              "type": "string",
+              "description": "Name."
+            },
+            "veg_type": {
+              "enum": [
+                "veg",
+                "egg",
+                "nonveg"
+              ],
+              "title": "Veg Type",
+              "type": "string",
+              "description": "Veg type."
+            },
+            "jain_friendly": {
+              "title": "Jain Friendly",
+              "type": "boolean",
+              "description": "Jain friendly."
+            },
+            "spice_level": {
+              "title": "Spice Level",
+              "type": "integer",
+              "description": "Spice level."
+            },
+            "allergens": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Allergens",
+              "type": "array",
+              "description": "Allergens to exclude in addition to saved restrictions."
+            },
+            "price": {
+              "title": "Price",
+              "type": "integer",
+              "description": "Price."
+            },
+            "prep_minutes": {
+              "title": "Prep Minutes",
+              "type": "integer",
+              "description": "Prep minutes."
+            },
+            "rating": {
+              "title": "Rating",
+              "type": "number",
+              "description": "Rating."
+            }
+          },
+          "required": [
+            "id",
+            "restaurant_id",
+            "name",
+            "veg_type",
+            "jain_friendly",
+            "spice_level",
+            "allergens",
+            "price",
+            "prep_minutes",
+            "rating"
+          ],
+          "title": "DishResponse",
+          "type": "object"
+        },
+        "Failure": {
+          "properties": {
+            "error": {
+              "title": "Error",
+              "type": "string",
+              "description": "Stable failure code for the caller."
+            },
+            "message": {
+              "title": "Message",
+              "type": "string",
+              "description": "Message."
+            },
+            "conflicts": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Conflicts",
+              "type": "array",
+              "description": "Safety or cart conflicts that must be resolved."
+            }
+          },
+          "required": [
+            "error",
+            "message"
+          ],
+          "title": "Failure",
+          "type": "object"
+        },
+        "RestaurantMatchResponse": {
+          "properties": {
+            "restaurant": {
+              "$ref": "#/$defs/RestaurantResponse",
+              "description": "Restaurant."
+            },
+            "best_match": {
+              "$ref": "#/$defs/DishMatchResponse",
+              "description": "Best match."
+            }
+          },
+          "required": [
+            "restaurant",
+            "best_match"
+          ],
+          "title": "RestaurantMatchResponse",
+          "type": "object"
+        },
+        "RestaurantResponse": {
+          "properties": {
+            "id": {
+              "title": "Id",
+              "type": "string",
+              "description": "Id."
+            },
+            "name": {
+              "title": "Name",
+              "type": "string",
+              "description": "Name."
+            },
+            "city": {
+              "title": "City",
+              "type": "string",
+              "description": "Optional alias of the saved delivery city. Other cities are rejected."
+            },
+            "cuisine": {
+              "title": "Cuisine",
+              "type": "string",
+              "description": "Catalogue cuisine to match."
+            },
+            "lat": {
+              "title": "Lat",
+              "type": "number",
+              "description": "Omit. Authenticated searches use the saved delivery pin or city estimate."
+            },
+            "lng": {
+              "title": "Lng",
+              "type": "number",
+              "description": "Omit. Authenticated searches use the saved delivery pin or city estimate."
+            },
+            "rating": {
+              "title": "Rating",
+              "type": "number",
+              "description": "Rating."
+            },
+            "open_hours": {
+              "title": "Open Hours",
+              "type": "string",
+              "description": "Open hours."
+            },
+            "is_open": {
+              "title": "Is Open",
+              "type": "boolean",
+              "description": "Is open."
+            },
+            "price_band": {
+              "title": "Price Band",
+              "type": "integer",
+              "description": "Price band."
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "city",
+            "cuisine",
+            "lat",
+            "lng",
+            "rating",
+            "open_hours",
+            "is_open",
+            "price_band"
+          ],
+          "title": "RestaurantResponse",
+          "type": "object"
+        },
+        "RestaurantSearchResponse": {
+          "properties": {
+            "eta_source": {
+              "default": "city_estimate",
+              "enum": [
+                "delivery_pin",
+                "city_estimate"
+              ],
+              "title": "Eta Source",
+              "type": "string",
+              "description": "Eta source."
+            },
+            "restaurants": {
+              "items": {
+                "$ref": "#/$defs/RestaurantMatchResponse"
+              },
+              "title": "Restaurants",
+              "type": "array",
+              "description": "Restaurants."
+            },
+            "count": {
+              "title": "Count",
+              "type": "integer",
+              "description": "Count."
+            }
+          },
+          "required": [
+            "restaurants",
+            "count"
+          ],
+          "title": "RestaurantSearchResponse",
+          "type": "object"
+        }
+      },
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RestaurantSearchResponse"
+        },
+        {
+          "$ref": "#/$defs/Failure"
+        }
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_menu",
+    "description": "List eligible dishes at one restaurant. Closed or out-of-city menus have no recommendations.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "max_eta": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Eta",
+          "description": "Maximum delivery time in minutes."
+        },
+        "restaurant_id": {
+          "pattern": "^R[0-9]{3}$",
+          "title": "Restaurant Id",
+          "type": "string",
+          "description": "Original restaurant ID from the catalogue."
+        },
+        "requested_diet": {
+          "anyOf": [
+            {
+              "enum": [
+                "veg",
+                "jain",
+                "eggetarian",
+                "nonveg"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Requested Diet",
+          "description": "Narrow the permitted dishes further."
+        },
+        "extra_allergens": {
+          "items": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "maxItems": 64,
+          "title": "Extra Allergens",
+          "type": "array",
+          "description": "Additional allergens to exclude. Cart restrictions persist until empty."
+        },
+        "max_total": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Total",
+          "description": "Hard rupee cap for the matched quantity or the entire proposed cart."
+        }
+      },
+      "required": [
+        "restaurant_id"
+      ],
+      "title": "Menu",
+      "type": "object"
+    },
+    "outputSchema": {
+      "$defs": {
+        "DeliveryMenu": {
+          "properties": {
+            "restaurant_id": {
+              "title": "Restaurant Id",
+              "type": "string",
+              "description": "Original restaurant ID from the catalogue."
+            },
+            "is_open": {
+              "title": "Is Open",
+              "type": "boolean",
+              "description": "Is open."
+            },
+            "count": {
+              "title": "Count",
+              "type": "integer",
+              "description": "Count."
+            },
+            "dishes": {
+              "items": {
+                "$ref": "#/$defs/DishResponse"
+              },
+              "title": "Dishes",
+              "type": "array",
+              "description": "Dishes."
+            },
+            "eta_by_dish": {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "title": "Eta By Dish",
+              "type": "object",
+              "description": "Eta by dish."
+            },
+            "eta_source": {
+              "title": "Eta Source",
+              "type": "string",
+              "description": "Eta source."
+            }
+          },
+          "required": [
+            "restaurant_id",
+            "is_open",
+            "count",
+            "dishes",
+            "eta_by_dish",
+            "eta_source"
+          ],
+          "title": "DeliveryMenu",
+          "type": "object"
+        },
+        "DishResponse": {
+          "properties": {
+            "id": {
+              "title": "Id",
+              "type": "string",
+              "description": "Id."
+            },
+            "restaurant_id": {
+              "title": "Restaurant Id",
+              "type": "string",
+              "description": "Original restaurant ID from the catalogue."
+            },
+            "name": {
+              "title": "Name",
+              "type": "string",
+              "description": "Name."
+            },
+            "veg_type": {
+              "enum": [
+                "veg",
+                "egg",
+                "nonveg"
+              ],
+              "title": "Veg Type",
+              "type": "string",
+              "description": "Veg type."
+            },
+            "jain_friendly": {
+              "title": "Jain Friendly",
+              "type": "boolean",
+              "description": "Jain friendly."
+            },
+            "spice_level": {
+              "title": "Spice Level",
+              "type": "integer",
+              "description": "Spice level."
+            },
+            "allergens": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Allergens",
+              "type": "array",
+              "description": "Allergens to exclude in addition to saved restrictions."
+            },
+            "price": {
+              "title": "Price",
+              "type": "integer",
+              "description": "Price."
+            },
+            "prep_minutes": {
+              "title": "Prep Minutes",
+              "type": "integer",
+              "description": "Prep minutes."
+            },
+            "rating": {
+              "title": "Rating",
+              "type": "number",
+              "description": "Rating."
+            }
+          },
+          "required": [
+            "id",
+            "restaurant_id",
+            "name",
+            "veg_type",
+            "jain_friendly",
+            "spice_level",
+            "allergens",
+            "price",
+            "prep_minutes",
+            "rating"
+          ],
+          "title": "DishResponse",
+          "type": "object"
+        },
+        "Failure": {
+          "properties": {
+            "error": {
+              "title": "Error",
+              "type": "string",
+              "description": "Stable failure code for the caller."
+            },
+            "message": {
+              "title": "Message",
+              "type": "string",
+              "description": "Message."
+            },
+            "conflicts": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Conflicts",
+              "type": "array",
+              "description": "Safety or cart conflicts that must be resolved."
+            }
+          },
+          "required": [
+            "error",
+            "message"
+          ],
+          "title": "Failure",
+          "type": "object"
+        }
+      },
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DeliveryMenu"
+        },
+        {
+          "$ref": "#/$defs/Failure"
+        }
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "add_to_cart",
+    "description": "Add a dish, set its absolute quantity, remove it, or replace a whole line at the same restaurant.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "quantity": {
+          "default": 1,
+          "maximum": 2147483647,
+          "minimum": 1,
+          "title": "Quantity",
+          "type": "integer",
+          "description": "Positive item count. Cart set requires this field and remove omits it."
+        },
+        "max_eta": {
+          "anyOf": [
+            {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Eta",
+          "description": "Maximum delivery time in minutes."
+        },
+        "max_total": {
+          "anyOf": [
+            {
+              "maximum": 9223372036854775807,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Total",
+          "description": "Hard rupee cap for the matched quantity or the entire proposed cart."
+        },
+        "extra_allergens": {
+          "items": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "maxItems": 64,
+          "title": "Extra Allergens",
+          "type": "array",
+          "description": "Additional allergens to exclude. Cart restrictions persist until empty."
+        },
+        "requested_diet": {
+          "anyOf": [
+            {
+              "enum": [
+                "veg",
+                "jain",
+                "eggetarian",
+                "nonveg"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Requested Diet",
+          "description": "Narrow the permitted dishes further."
+        },
+        "expected_version": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected Version",
+          "description": "Reject an edit if the current cart version differs."
+        },
+        "action": {
+          "default": "add",
+          "enum": [
+            "add",
+            "set",
+            "remove",
+            "replace"
+          ],
+          "title": "Action",
+          "type": "string",
+          "description": "add increments, set assigns, remove deletes a line, replace swaps a line atomically."
+        },
+        "dish_id": {
+          "pattern": "^D[0-9]{4}$",
+          "title": "Dish Id",
+          "type": "string",
+          "description": "Original dataset dish ID. For replace, supply the new dish here."
+        },
+        "replace_dish_id": {
+          "anyOf": [
+            {
+              "pattern": "^D[0-9]{4}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Replace Dish Id",
+          "description": "Existing dish ID to remove on replace. Omit for other actions."
+        }
+      },
+      "required": [
+        "dish_id"
+      ],
+      "title": "Mutation",
+      "type": "object"
+    },
+    "outputSchema": {
+      "$defs": {
+        "CartView": {
+          "properties": {
+            "eta_source": {
+              "enum": [
+                "delivery_pin",
+                "city_estimate"
+              ],
+              "title": "Eta Source",
+              "type": "string",
+              "description": "Eta source."
+            },
+            "restaurant_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Restaurant Id",
+              "description": "Original restaurant ID from the catalogue."
+            },
+            "version": {
+              "title": "Version",
+              "type": "integer",
+              "description": "Cart revision to pass as expected_version on the next edit."
+            },
+            "items": {
+              "items": {
+                "$ref": "#/$defs/Line"
+              },
+              "title": "Items",
+              "type": "array",
+              "description": "Items."
+            },
+            "total": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Total",
+              "description": "Item subtotal or combined total in whole rupees."
+            },
+            "eta_minutes": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Eta Minutes",
+              "description": "Estimated preparation and travel time in minutes."
+            },
+            "default_budget": {
+              "title": "Default Budget",
+              "type": "integer",
+              "description": "Default budget."
+            },
+            "max_eta": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Max Eta",
+              "description": "Maximum delivery time in minutes."
+            },
+            "max_total": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Max Total",
+              "description": "Hard rupee cap for the matched quantity or the entire proposed cart."
+            },
+            "requested_diet": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "veg",
+                    "jain",
+                    "eggetarian",
+                    "nonveg"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Requested Diet",
+              "description": "Narrow the permitted dishes further."
+            },
+            "extra_allergens": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Extra Allergens",
+              "type": "array",
+              "description": "Additional allergens to exclude. Cart restrictions persist until empty."
+            },
+            "above_default_budget": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Above Default Budget",
+              "description": "The saved budget is a preference, distinct from a hard spending limit."
+            },
+            "requires_extra_confirmation": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Requires Extra Confirmation",
+              "description": "Above \u20b92,000 the first approval must yield a new challenge."
+            },
+            "conflicts": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Conflicts",
+              "type": "array",
+              "description": "Safety or cart conflicts that must be resolved."
+            },
+            "blocked": {
+              "title": "Blocked",
+              "type": "boolean",
+              "description": "An empty cart or a cart with conflicts cannot proceed."
+            }
+          },
+          "required": [
+            "eta_source",
+            "restaurant_id",
+            "version",
+            "items",
+            "total",
+            "eta_minutes",
+            "default_budget",
+            "max_eta",
+            "max_total",
+            "requested_diet",
+            "extra_allergens",
+            "above_default_budget",
+            "requires_extra_confirmation",
+            "conflicts",
+            "blocked"
+          ],
+          "title": "CartView",
+          "type": "object"
+        },
+        "Failure": {
+          "properties": {
+            "error": {
+              "title": "Error",
+              "type": "string",
+              "description": "Stable failure code for the caller."
+            },
+            "message": {
+              "title": "Message",
+              "type": "string",
+              "description": "Message."
+            },
+            "conflicts": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Conflicts",
+              "type": "array",
+              "description": "Safety or cart conflicts that must be resolved."
+            }
+          },
+          "required": [
+            "error",
+            "message"
+          ],
+          "title": "Failure",
+          "type": "object"
+        },
+        "Line": {
+          "properties": {
+            "spice_level": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Spice Level",
+              "description": "Spice level."
+            },
+            "dish_id": {
+              "title": "Dish Id",
+              "type": "string",
+              "description": "Original dataset dish ID. For replace, supply the new dish here."
+            },
+            "quantity": {
+              "title": "Quantity",
+              "type": "integer",
+              "description": "Positive item count. Cart set requires this field and remove omits it."
+            },
+            "name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Name",
+              "description": "Name."
+            },
+            "unit_price": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Unit Price",
+              "description": "Catalogue price per item in whole rupees."
+            },
+            "total": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Total",
+              "description": "Item subtotal or combined total in whole rupees."
+            },
+            "eta_minutes": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Eta Minutes",
+              "description": "Estimated preparation and travel time in minutes."
+            },
+            "conflicts": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Conflicts",
+              "type": "array",
+              "description": "Safety or cart conflicts that must be resolved."
+            }
+          },
+          "required": [
+            "dish_id",
+            "quantity"
+          ],
+          "title": "Line",
+          "type": "object"
+        }
+      },
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CartView"
+        },
+        {
+          "$ref": "#/$defs/Failure"
+        }
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "view_cart",
+    "description": "Reprice the current cart and flag conflicts with current preferences.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {},
+      "title": "Input",
+      "type": "object"
+    },
+    "outputSchema": {
+      "$defs": {
+        "CartView": {
+          "properties": {
+            "eta_source": {
+              "enum": [
+                "delivery_pin",
+                "city_estimate"
+              ],
+              "title": "Eta Source",
+              "type": "string",
+              "description": "Eta source."
+            },
+            "restaurant_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Restaurant Id",
+              "description": "Original restaurant ID from the catalogue."
+            },
+            "version": {
+              "title": "Version",
+              "type": "integer",
+              "description": "Cart revision to pass as expected_version on the next edit."
+            },
+            "items": {
+              "items": {
+                "$ref": "#/$defs/Line"
+              },
+              "title": "Items",
+              "type": "array",
+              "description": "Items."
+            },
+            "total": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Total",
+              "description": "Item subtotal or combined total in whole rupees."
+            },
+            "eta_minutes": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Eta Minutes",
+              "description": "Estimated preparation and travel time in minutes."
+            },
+            "default_budget": {
+              "title": "Default Budget",
+              "type": "integer",
+              "description": "Default budget."
+            },
+            "max_eta": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Max Eta",
+              "description": "Maximum delivery time in minutes."
+            },
+            "max_total": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Max Total",
+              "description": "Hard rupee cap for the matched quantity or the entire proposed cart."
+            },
+            "requested_diet": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "veg",
+                    "jain",
+                    "eggetarian",
+                    "nonveg"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Requested Diet",
+              "description": "Narrow the permitted dishes further."
+            },
+            "extra_allergens": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Extra Allergens",
+              "type": "array",
+              "description": "Additional allergens to exclude. Cart restrictions persist until empty."
+            },
+            "above_default_budget": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Above Default Budget",
+              "description": "The saved budget is a preference, distinct from a hard spending limit."
+            },
+            "requires_extra_confirmation": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Requires Extra Confirmation",
+              "description": "Above \u20b92,000 the first approval must yield a new challenge."
+            },
+            "conflicts": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Conflicts",
+              "type": "array",
+              "description": "Safety or cart conflicts that must be resolved."
+            },
+            "blocked": {
+              "title": "Blocked",
+              "type": "boolean",
+              "description": "An empty cart or a cart with conflicts cannot proceed."
+            }
+          },
+          "required": [
+            "eta_source",
+            "restaurant_id",
+            "version",
+            "items",
+            "total",
+            "eta_minutes",
+            "default_budget",
+            "max_eta",
+            "max_total",
+            "requested_diet",
+            "extra_allergens",
+            "above_default_budget",
+            "requires_extra_confirmation",
+            "conflicts",
+            "blocked"
+          ],
+          "title": "CartView",
+          "type": "object"
+        },
+        "Failure": {
+          "properties": {
+            "error": {
+              "title": "Error",
+              "type": "string",
+              "description": "Stable failure code for the caller."
+            },
+            "message": {
+              "title": "Message",
+              "type": "string",
+              "description": "Message."
+            },
+            "conflicts": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Conflicts",
+              "type": "array",
+              "description": "Safety or cart conflicts that must be resolved."
+            }
+          },
+          "required": [
+            "error",
+            "message"
+          ],
+          "title": "Failure",
+          "type": "object"
+        },
+        "Line": {
+          "properties": {
+            "spice_level": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Spice Level",
+              "description": "Spice level."
+            },
+            "dish_id": {
+              "title": "Dish Id",
+              "type": "string",
+              "description": "Original dataset dish ID. For replace, supply the new dish here."
+            },
+            "quantity": {
+              "title": "Quantity",
+              "type": "integer",
+              "description": "Positive item count. Cart set requires this field and remove omits it."
+            },
+            "name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Name",
+              "description": "Name."
+            },
+            "unit_price": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Unit Price",
+              "description": "Catalogue price per item in whole rupees."
+            },
+            "total": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Total",
+              "description": "Item subtotal or combined total in whole rupees."
+            },
+            "eta_minutes": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Eta Minutes",
+              "description": "Estimated preparation and travel time in minutes."
+            },
+            "conflicts": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Conflicts",
+              "type": "array",
+              "description": "Safety or cart conflicts that must be resolved."
+            }
+          },
+          "required": [
+            "dish_id",
+            "quantity"
+          ],
+          "title": "Line",
+          "type": "object"
+        }
+      },
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CartView"
+        },
+        {
+          "$ref": "#/$defs/Failure"
+        }
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "preview_order",
+    "description": "Preview a simulated order. Show the cart and wait for explicit approval before calling place_order.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {},
+      "title": "Input",
+      "type": "object"
+    },
+    "outputSchema": {
+      "$defs": {
+        "Approval": {
+          "properties": {
+            "stage": {
+              "enum": [
+                "CONFIRM",
+                "EXTRA_APPROVAL_REQUIRED"
+              ],
+              "title": "Stage",
+              "type": "string",
+              "description": "EXTRA_APPROVAL_REQUIRED means no order exists yet."
+            },
+            "confirmation_id": {
+              "title": "Confirmation Id",
+              "type": "string",
+              "description": "Single-use ID returned by the latest approved preview or extra challenge."
+            },
+            "expires_at": {
+              "format": "date-time",
+              "title": "Expires At",
+              "type": "string",
+              "description": "Exclusive deadline for the current confirmation, including both approval stages."
+            },
+            "cart": {
+              "$ref": "#/$defs/CartView",
+              "description": "Cart."
+            }
+          },
+          "required": [
+            "stage",
+            "confirmation_id",
+            "expires_at",
+            "cart"
+          ],
+          "title": "Approval",
+          "type": "object"
+        },
+        "CartView": {
+          "properties": {
+            "eta_source": {
+              "enum": [
+                "delivery_pin",
+                "city_estimate"
+              ],
+              "title": "Eta Source",
+              "type": "string",
+              "description": "Eta source."
+            },
+            "restaurant_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Restaurant Id",
+              "description": "Original restaurant ID from the catalogue."
+            },
+            "version": {
+              "title": "Version",
+              "type": "integer",
+              "description": "Cart revision to pass as expected_version on the next edit."
+            },
+            "items": {
+              "items": {
+                "$ref": "#/$defs/Line"
+              },
+              "title": "Items",
+              "type": "array",
+              "description": "Items."
+            },
+            "total": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Total",
+              "description": "Item subtotal or combined total in whole rupees."
+            },
+            "eta_minutes": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Eta Minutes",
+              "description": "Estimated preparation and travel time in minutes."
+            },
+            "default_budget": {
+              "title": "Default Budget",
+              "type": "integer",
+              "description": "Default budget."
+            },
+            "max_eta": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Max Eta",
+              "description": "Maximum delivery time in minutes."
+            },
+            "max_total": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Max Total",
+              "description": "Hard rupee cap for the matched quantity or the entire proposed cart."
+            },
+            "requested_diet": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "veg",
+                    "jain",
+                    "eggetarian",
+                    "nonveg"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Requested Diet",
+              "description": "Narrow the permitted dishes further."
+            },
+            "extra_allergens": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Extra Allergens",
+              "type": "array",
+              "description": "Additional allergens to exclude. Cart restrictions persist until empty."
+            },
+            "above_default_budget": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Above Default Budget",
+              "description": "The saved budget is a preference, distinct from a hard spending limit."
+            },
+            "requires_extra_confirmation": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Requires Extra Confirmation",
+              "description": "Above \u20b92,000 the first approval must yield a new challenge."
+            },
+            "conflicts": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Conflicts",
+              "type": "array",
+              "description": "Safety or cart conflicts that must be resolved."
+            },
+            "blocked": {
+              "title": "Blocked",
+              "type": "boolean",
+              "description": "An empty cart or a cart with conflicts cannot proceed."
+            }
+          },
+          "required": [
+            "eta_source",
+            "restaurant_id",
+            "version",
+            "items",
+            "total",
+            "eta_minutes",
+            "default_budget",
+            "max_eta",
+            "max_total",
+            "requested_diet",
+            "extra_allergens",
+            "above_default_budget",
+            "requires_extra_confirmation",
+            "conflicts",
+            "blocked"
+          ],
+          "title": "CartView",
+          "type": "object"
+        },
+        "Failure": {
+          "properties": {
+            "error": {
+              "title": "Error",
+              "type": "string",
+              "description": "Stable failure code for the caller."
+            },
+            "message": {
+              "title": "Message",
+              "type": "string",
+              "description": "Message."
+            },
+            "conflicts": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Conflicts",
+              "type": "array",
+              "description": "Safety or cart conflicts that must be resolved."
+            }
+          },
+          "required": [
+            "error",
+            "message"
+          ],
+          "title": "Failure",
+          "type": "object"
+        },
+        "Line": {
+          "properties": {
+            "spice_level": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Spice Level",
+              "description": "Spice level."
+            },
+            "dish_id": {
+              "title": "Dish Id",
+              "type": "string",
+              "description": "Original dataset dish ID. For replace, supply the new dish here."
+            },
+            "quantity": {
+              "title": "Quantity",
+              "type": "integer",
+              "description": "Positive item count. Cart set requires this field and remove omits it."
+            },
+            "name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Name",
+              "description": "Name."
+            },
+            "unit_price": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Unit Price",
+              "description": "Catalogue price per item in whole rupees."
+            },
+            "total": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Total",
+              "description": "Item subtotal or combined total in whole rupees."
+            },
+            "eta_minutes": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Eta Minutes",
+              "description": "Estimated preparation and travel time in minutes."
+            },
+            "conflicts": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Conflicts",
+              "type": "array",
+              "description": "Safety or cart conflicts that must be resolved."
+            }
+          },
+          "required": [
+            "dish_id",
+            "quantity"
+          ],
+          "title": "Line",
+          "type": "object"
+        }
+      },
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Approval"
+        },
+        {
+          "$ref": "#/$defs/Failure"
+        }
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "place_order",
+    "description": "Submit an approved preview once. EXTRA_APPROVAL_REQUIRED is not an order. Ask again and use the new ID.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "confirmation_id": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Confirmation Id",
+          "type": "string",
+          "description": "Single-use ID returned by the latest approved preview or extra challenge."
+        },
+        "approve_high_value": {
+          "default": false,
+          "title": "Approve High Value",
+          "type": "boolean",
+          "description": "True only after the user approves the separate high-value challenge."
+        }
+      },
+      "required": [
+        "confirmation_id"
+      ],
+      "title": "PlaceOrder",
+      "type": "object"
+    },
+    "outputSchema": {
+      "$defs": {
+        "Approval": {
+          "properties": {
+            "stage": {
+              "enum": [
+                "CONFIRM",
+                "EXTRA_APPROVAL_REQUIRED"
+              ],
+              "title": "Stage",
+              "type": "string",
+              "description": "EXTRA_APPROVAL_REQUIRED means no order exists yet."
+            },
+            "confirmation_id": {
+              "title": "Confirmation Id",
+              "type": "string",
+              "description": "Single-use ID returned by the latest approved preview or extra challenge."
+            },
+            "expires_at": {
+              "format": "date-time",
+              "title": "Expires At",
+              "type": "string",
+              "description": "Exclusive deadline for the current confirmation, including both approval stages."
+            },
+            "cart": {
+              "$ref": "#/$defs/CartView",
+              "description": "Cart."
+            }
+          },
+          "required": [
+            "stage",
+            "confirmation_id",
+            "expires_at",
+            "cart"
+          ],
+          "title": "Approval",
+          "type": "object"
+        },
+        "CartView": {
+          "properties": {
+            "eta_source": {
+              "enum": [
+                "delivery_pin",
+                "city_estimate"
+              ],
+              "title": "Eta Source",
+              "type": "string",
+              "description": "Eta source."
+            },
+            "restaurant_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Restaurant Id",
+              "description": "Original restaurant ID from the catalogue."
+            },
+            "version": {
+              "title": "Version",
+              "type": "integer",
+              "description": "Cart revision to pass as expected_version on the next edit."
+            },
+            "items": {
+              "items": {
+                "$ref": "#/$defs/Line"
+              },
+              "title": "Items",
+              "type": "array",
+              "description": "Items."
+            },
+            "total": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Total",
+              "description": "Item subtotal or combined total in whole rupees."
+            },
+            "eta_minutes": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Eta Minutes",
+              "description": "Estimated preparation and travel time in minutes."
+            },
+            "default_budget": {
+              "title": "Default Budget",
+              "type": "integer",
+              "description": "Default budget."
+            },
+            "max_eta": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Max Eta",
+              "description": "Maximum delivery time in minutes."
+            },
+            "max_total": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Max Total",
+              "description": "Hard rupee cap for the matched quantity or the entire proposed cart."
+            },
+            "requested_diet": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "veg",
+                    "jain",
+                    "eggetarian",
+                    "nonveg"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Requested Diet",
+              "description": "Narrow the permitted dishes further."
+            },
+            "extra_allergens": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Extra Allergens",
+              "type": "array",
+              "description": "Additional allergens to exclude. Cart restrictions persist until empty."
+            },
+            "above_default_budget": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Above Default Budget",
+              "description": "The saved budget is a preference, distinct from a hard spending limit."
+            },
+            "requires_extra_confirmation": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Requires Extra Confirmation",
+              "description": "Above \u20b92,000 the first approval must yield a new challenge."
+            },
+            "conflicts": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Conflicts",
+              "type": "array",
+              "description": "Safety or cart conflicts that must be resolved."
+            },
+            "blocked": {
+              "title": "Blocked",
+              "type": "boolean",
+              "description": "An empty cart or a cart with conflicts cannot proceed."
+            }
+          },
+          "required": [
+            "eta_source",
+            "restaurant_id",
+            "version",
+            "items",
+            "total",
+            "eta_minutes",
+            "default_budget",
+            "max_eta",
+            "max_total",
+            "requested_diet",
+            "extra_allergens",
+            "above_default_budget",
+            "requires_extra_confirmation",
+            "conflicts",
+            "blocked"
+          ],
+          "title": "CartView",
+          "type": "object"
+        },
+        "Failure": {
+          "properties": {
+            "error": {
+              "title": "Error",
+              "type": "string",
+              "description": "Stable failure code for the caller."
+            },
+            "message": {
+              "title": "Message",
+              "type": "string",
+              "description": "Message."
+            },
+            "conflicts": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Conflicts",
+              "type": "array",
+              "description": "Safety or cart conflicts that must be resolved."
+            }
+          },
+          "required": [
+            "error",
+            "message"
+          ],
+          "title": "Failure",
+          "type": "object"
+        },
+        "Line": {
+          "properties": {
+            "spice_level": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Spice Level",
+              "description": "Spice level."
+            },
+            "dish_id": {
+              "title": "Dish Id",
+              "type": "string",
+              "description": "Original dataset dish ID. For replace, supply the new dish here."
+            },
+            "quantity": {
+              "title": "Quantity",
+              "type": "integer",
+              "description": "Positive item count. Cart set requires this field and remove omits it."
+            },
+            "name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Name",
+              "description": "Name."
+            },
+            "unit_price": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Unit Price",
+              "description": "Catalogue price per item in whole rupees."
+            },
+            "total": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Total",
+              "description": "Item subtotal or combined total in whole rupees."
+            },
+            "eta_minutes": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Eta Minutes",
+              "description": "Estimated preparation and travel time in minutes."
+            },
+            "conflicts": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Conflicts",
+              "type": "array",
+              "description": "Safety or cart conflicts that must be resolved."
+            }
+          },
+          "required": [
+            "dish_id",
+            "quantity"
+          ],
+          "title": "Line",
+          "type": "object"
+        },
+        "OrderLine": {
+          "properties": {
+            "dish_id": {
+              "title": "Dish Id",
+              "type": "string",
+              "description": "Original dataset dish ID. For replace, supply the new dish here."
+            },
+            "name": {
+              "title": "Name",
+              "type": "string",
+              "description": "Name."
+            },
+            "quantity": {
+              "title": "Quantity",
+              "type": "integer",
+              "description": "Positive item count. Cart set requires this field and remove omits it."
+            },
+            "unit_price": {
+              "title": "Unit Price",
+              "type": "integer",
+              "description": "Catalogue price per item in whole rupees."
+            },
+            "total": {
+              "title": "Total",
+              "type": "integer",
+              "description": "Item subtotal or combined total in whole rupees."
+            }
+          },
+          "required": [
+            "dish_id",
+            "name",
+            "quantity",
+            "unit_price",
+            "total"
+          ],
+          "title": "OrderLine",
+          "type": "object"
+        },
+        "OrderView": {
+          "properties": {
+            "order_id": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string",
+              "description": "UUID of an order placed by this authenticated user."
+            },
+            "restaurant_id": {
+              "title": "Restaurant Id",
+              "type": "string",
+              "description": "Original restaurant ID from the catalogue."
+            },
+            "items": {
+              "items": {
+                "$ref": "#/$defs/OrderLine"
+              },
+              "title": "Items",
+              "type": "array",
+              "description": "Items."
+            },
+            "total": {
+              "title": "Total",
+              "type": "integer",
+              "description": "Item subtotal or combined total in whole rupees."
+            },
+            "eta_minutes": {
+              "title": "Eta Minutes",
+              "type": "integer",
+              "description": "Estimated preparation and travel time in minutes."
+            },
+            "placed_at": {
+              "format": "date-time",
+              "title": "Placed At",
+              "type": "string",
+              "description": "Placed at."
+            },
+            "cancelled_at": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cancelled At",
+              "description": "Cancelled at."
+            },
+            "status": {
+              "enum": [
+                "PLACED",
+                "ACCEPTED",
+                "PREPARING",
+                "OUT_FOR_DELIVERY",
+                "DELIVERED",
+                "CANCELLED"
+              ],
+              "title": "Status",
+              "type": "string",
+              "description": "Current simulated lifecycle state. Cancellation closes at PREPARING."
+            },
+            "simulated": {
+              "const": true,
+              "default": true,
+              "title": "Simulated",
+              "type": "boolean",
+              "description": "Simulated."
+            }
+          },
+          "required": [
+            "order_id",
+            "restaurant_id",
+            "items",
+            "total",
+            "eta_minutes",
+            "placed_at",
+            "cancelled_at",
+            "status"
+          ],
+          "title": "OrderView",
+          "type": "object"
+        }
+      },
+      "anyOf": [
+        {
+          "$ref": "#/$defs/OrderView"
+        },
+        {
+          "$ref": "#/$defs/Approval"
+        },
+        {
+          "$ref": "#/$defs/Failure"
+        }
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "track_order",
+    "description": "Track an owned order by order_id or recover by approved cart_version.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "order_id": {
+          "anyOf": [
+            {
+              "pattern": "^[a-fA-F0-9]{8}-(?:[a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Order Id",
+          "description": "UUID of an order placed by this authenticated user."
+        },
+        "cart_version": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 9223372036854775807,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Approved cart version for interrupted placement recovery only.",
+          "title": "Cart Version"
+        }
+      },
+      "title": "TrackingRef",
+      "type": "object"
+    },
+    "outputSchema": {
+      "$defs": {
+        "Failure": {
+          "properties": {
+            "error": {
+              "title": "Error",
+              "type": "string",
+              "description": "Stable failure code for the caller."
+            },
+            "message": {
+              "title": "Message",
+              "type": "string",
+              "description": "Message."
+            },
+            "conflicts": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Conflicts",
+              "type": "array",
+              "description": "Safety or cart conflicts that must be resolved."
+            }
+          },
+          "required": [
+            "error",
+            "message"
+          ],
+          "title": "Failure",
+          "type": "object"
+        },
+        "OrderLine": {
+          "properties": {
+            "dish_id": {
+              "title": "Dish Id",
+              "type": "string",
+              "description": "Original dataset dish ID. For replace, supply the new dish here."
+            },
+            "name": {
+              "title": "Name",
+              "type": "string",
+              "description": "Name."
+            },
+            "quantity": {
+              "title": "Quantity",
+              "type": "integer",
+              "description": "Positive item count. Cart set requires this field and remove omits it."
+            },
+            "unit_price": {
+              "title": "Unit Price",
+              "type": "integer",
+              "description": "Catalogue price per item in whole rupees."
+            },
+            "total": {
+              "title": "Total",
+              "type": "integer",
+              "description": "Item subtotal or combined total in whole rupees."
+            }
+          },
+          "required": [
+            "dish_id",
+            "name",
+            "quantity",
+            "unit_price",
+            "total"
+          ],
+          "title": "OrderLine",
+          "type": "object"
+        },
+        "OrderView": {
+          "properties": {
+            "order_id": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string",
+              "description": "UUID of an order placed by this authenticated user."
+            },
+            "restaurant_id": {
+              "title": "Restaurant Id",
+              "type": "string",
+              "description": "Original restaurant ID from the catalogue."
+            },
+            "items": {
+              "items": {
+                "$ref": "#/$defs/OrderLine"
+              },
+              "title": "Items",
+              "type": "array",
+              "description": "Items."
+            },
+            "total": {
+              "title": "Total",
+              "type": "integer",
+              "description": "Item subtotal or combined total in whole rupees."
+            },
+            "eta_minutes": {
+              "title": "Eta Minutes",
+              "type": "integer",
+              "description": "Estimated preparation and travel time in minutes."
+            },
+            "placed_at": {
+              "format": "date-time",
+              "title": "Placed At",
+              "type": "string",
+              "description": "Placed at."
+            },
+            "cancelled_at": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cancelled At",
+              "description": "Cancelled at."
+            },
+            "status": {
+              "enum": [
+                "PLACED",
+                "ACCEPTED",
+                "PREPARING",
+                "OUT_FOR_DELIVERY",
+                "DELIVERED",
+                "CANCELLED"
+              ],
+              "title": "Status",
+              "type": "string",
+              "description": "Current simulated lifecycle state. Cancellation closes at PREPARING."
+            },
+            "simulated": {
+              "const": true,
+              "default": true,
+              "title": "Simulated",
+              "type": "boolean",
+              "description": "Simulated."
+            }
+          },
+          "required": [
+            "order_id",
+            "restaurant_id",
+            "items",
+            "total",
+            "eta_minutes",
+            "placed_at",
+            "cancelled_at",
+            "status"
+          ],
+          "title": "OrderView",
+          "type": "object"
+        }
+      },
+      "anyOf": [
+        {
+          "$ref": "#/$defs/OrderView"
+        },
+        {
+          "$ref": "#/$defs/Failure"
+        }
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "cancel_order",
+    "description": "Cancel an owned simulated order before preparation starts.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "order_id": {
+          "pattern": "^[a-fA-F0-9]{8}-(?:[a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}$",
+          "title": "Order Id",
+          "type": "string",
+          "description": "UUID of an order placed by this authenticated user."
+        }
+      },
+      "required": [
+        "order_id"
+      ],
+      "title": "OrderRef",
+      "type": "object"
+    },
+    "outputSchema": {
+      "$defs": {
+        "Failure": {
+          "properties": {
+            "error": {
+              "title": "Error",
+              "type": "string",
+              "description": "Stable failure code for the caller."
+            },
+            "message": {
+              "title": "Message",
+              "type": "string",
+              "description": "Message."
+            },
+            "conflicts": {
+              "items": {
+                "type": "string"
+              },
+              "title": "Conflicts",
+              "type": "array",
+              "description": "Safety or cart conflicts that must be resolved."
+            }
+          },
+          "required": [
+            "error",
+            "message"
+          ],
+          "title": "Failure",
+          "type": "object"
+        },
+        "OrderLine": {
+          "properties": {
+            "dish_id": {
+              "title": "Dish Id",
+              "type": "string",
+              "description": "Original dataset dish ID. For replace, supply the new dish here."
+            },
+            "name": {
+              "title": "Name",
+              "type": "string",
+              "description": "Name."
+            },
+            "quantity": {
+              "title": "Quantity",
+              "type": "integer",
+              "description": "Positive item count. Cart set requires this field and remove omits it."
+            },
+            "unit_price": {
+              "title": "Unit Price",
+              "type": "integer",
+              "description": "Catalogue price per item in whole rupees."
+            },
+            "total": {
+              "title": "Total",
+              "type": "integer",
+              "description": "Item subtotal or combined total in whole rupees."
+            }
+          },
+          "required": [
+            "dish_id",
+            "name",
+            "quantity",
+            "unit_price",
+            "total"
+          ],
+          "title": "OrderLine",
+          "type": "object"
+        },
+        "OrderView": {
+          "properties": {
+            "order_id": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string",
+              "description": "UUID of an order placed by this authenticated user."
+            },
+            "restaurant_id": {
+              "title": "Restaurant Id",
+              "type": "string",
+              "description": "Original restaurant ID from the catalogue."
+            },
+            "items": {
+              "items": {
+                "$ref": "#/$defs/OrderLine"
+              },
+              "title": "Items",
+              "type": "array",
+              "description": "Items."
+            },
+            "total": {
+              "title": "Total",
+              "type": "integer",
+              "description": "Item subtotal or combined total in whole rupees."
+            },
+            "eta_minutes": {
+              "title": "Eta Minutes",
+              "type": "integer",
+              "description": "Estimated preparation and travel time in minutes."
+            },
+            "placed_at": {
+              "format": "date-time",
+              "title": "Placed At",
+              "type": "string",
+              "description": "Placed at."
+            },
+            "cancelled_at": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cancelled At",
+              "description": "Cancelled at."
+            },
+            "status": {
+              "enum": [
+                "PLACED",
+                "ACCEPTED",
+                "PREPARING",
+                "OUT_FOR_DELIVERY",
+                "DELIVERED",
+                "CANCELLED"
+              ],
+              "title": "Status",
+              "type": "string",
+              "description": "Current simulated lifecycle state. Cancellation closes at PREPARING."
+            },
+            "simulated": {
+              "const": true,
+              "default": true,
+              "title": "Simulated",
+              "type": "boolean",
+              "description": "Simulated."
+            }
+          },
+          "required": [
+            "order_id",
+            "restaurant_id",
+            "items",
+            "total",
+            "eta_minutes",
+            "placed_at",
+            "cancelled_at",
+            "status"
+          ],
+          "title": "OrderView",
+          "type": "object"
+        }
+      },
+      "anyOf": [
+        {
+          "$ref": "#/$defs/OrderView"
+        },
+        {
+          "$ref": "#/$defs/Failure"
+        }
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  }
+]
