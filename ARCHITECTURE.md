@@ -61,6 +61,24 @@ The fixed Home and Genie controls switch views without losing pending history. N
 
 [api.ts](frontend/src/api.ts) sends authenticated POST requests with Fetch and decodes server-sent events (SSE) from the response body. The UI renders tool progress, results, conflicts, previews and completion events. A missing completion event signals an interrupted stream. Focus changes and BroadcastChannel notifications trigger reconciliation with the server. A changed profile or cart version dismisses a pending preview.
 
+### Meal periods and Hinglish
+
+[Meal ranking](frontend/src/meals.ts) reads the browser clock with Intl.DateTimeFormat in Asia/Kolkata. Home checks the period on mount and every 30 seconds while active. A wrong device clock can affect ranking. These whole-word hints are heuristics for the best eligible dish per restaurant, not kitchen hours or ingredient claims.
+
+| India time, end exclusive | Period | Dish-name words |
+| --- | --- | --- |
+| 05:00–11:00 | Breakfast | idli, dosa, paratha, vada |
+| 11:00–15:00 | Lunch | thali, rice, biryani, dal |
+| 15:00–18:00 | Evening snacks | chaat, roll, vada |
+| 18:00–22:00 | Dinner | curry, dal, biryani, paneer |
+| 22:00–05:00 | Late-night | roll, noodles, rice |
+
+The server filters by city, open status, diet, allergens and active caps first. Within the selected cuisine, Home promotes at most two name matches within the profile budget, preserving backend order. Without a match it labels other in-budget results. With none in budget it shows no picks. Ordinary browsing can still show higher-priced dishes. No additional model call, API request or cart write is needed.
+
+[Roman Hindi routing](backend/app/hinglish.py) runs after the input safety check. It maps whole commands to existing actions and resolves ordinal choices from prior results. Normalized discovery uses the same constraint extraction and planner. A model on this route can request only reads. Ambiguous exclusions need clarification. “Paneer ki jagah kuch aur dikhao” filters returned names for alternatives without editing the cart or asserting ingredient absence. “Isko kam spicy se replace karo” requests a validated swap. Approval still needs the matching pending reply, unexpired challenge and unchanged cart. Cancellation targets the order remembered in the conversation, subject to ownership and lifecycle checks.
+
+[Boundary and fallback tests](frontend/tests/meals.test.mjs) cover IST transitions, midnight, quantity, empty inputs and budget limits. A separate local catalogue check exercised six cities × four diets × five periods with peanuts excluded and a ₹500 budget. Of 120 combinations, 96 had a name match and 24 used the in-budget fallback. [Chrome coverage](frontend/tests/browser-discovery.cjs) checks visible labels, card counts, Hinglish search and responsive navigation.
+
 ### Service boundaries
 
 | Component | Responsibilities |

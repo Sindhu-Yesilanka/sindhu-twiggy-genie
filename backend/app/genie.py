@@ -8,6 +8,7 @@ from uuid import uuid4
 
 from jsonschema import Draft202012Validator
 
+from . import hinglish
 from .genie_model import QUESTIONS
 from .genie_policy import (
     Clarify, alternate_search, constrained, correct_cap, explicit_action, extract, merge,
@@ -151,7 +152,7 @@ class Agent:
         self.say("This exceeds ₹2,000. Do you approve this amount a second time?"
                  if data["stage"] == "EXTRA_APPROVAL_REQUIRED" else "Do you confirm this simulated order?")
 
-    async def approve(self, pending, message):
+    async def approve(self, pending, message, hindi=False):
         if (not pending or pending.get("limits") != self.limits or str(message.reply_to) != pending["reply"]
                 or datetime.now(timezone.utc) >= datetime.fromisoformat(pending["expires"])):
             raise Clarify("Please request a fresh preview before confirming.")
@@ -165,7 +166,8 @@ class Agent:
         })
         if data.get("stage") == "EXTRA_APPROVAL_REQUIRED":
             return await self.challenge(data)
-        self.say(f"Simulated order {data['order_id']} placed for ₹{data['total']}.")
+        self.say(f"Simulated order ₹{data['total']} ka place ho gaya." if hindi else
+                 f"Simulated order {data['order_id']} placed for ₹{data['total']}.")
         self.state.pop("choices", None)
         await self.tool("view_cart", {})
 
@@ -257,12 +259,18 @@ class Agent:
         protect(text, self.settings.gemini_api_key.get_secret_value() if self.settings.gemini_api_key else "")
         if self.state.get("unresolved_write"):
             return await self.recover()
+        hindi = bool(hinglish.MARKER.search(text))
+        text, routed = hinglish.route(text, self.state)
+        if hindi:
+            message = message.model_copy(update={"message": text})
         updated = deepcopy(self.limits)
         extract(updated, message)
         self.limits.update(updated)
         reply = text.casefold().strip(" .!")
+        if hindi and reply == "no":
+            return self.say("Theek hai, order place nahi kiya.")
         if reply in YES:
-            return await self.approve(pending, message)
+            return await self.approve(pending, message, hindi)
         if pending and reply in {"no", "stop", "cancel"}:
             return self.say("Preview dismissed. Request a new preview when ready.")
         if message.reply_to and (not pending or str(message.reply_to) != pending["reply"]):
@@ -302,7 +310,7 @@ class Agent:
         if compare:
             return await self.substitute(text, *compare)
         try:
-            direct = explicit_action(text, self.state, allow_explicit_id=True)
+            direct = routed or explicit_action(text, self.state, allow_explicit_id=True)
             if direct and direct[0] == "preview_order":
                 return await self.preview()
             if not direct and simple_search(text):
@@ -341,6 +349,8 @@ class Agent:
                 if not answered:
                     return self.say("Which dish would you like?")
                 return
+            if hindi and not direct and name not in {"get_menu", "search_restaurants", "view_cart"}:
+                raise Clarify("Pehle ek dish select karein. Cart mein koi change nahi hua.")
             if name == "place_order" or name not in schemas:
                 raise Clarify("Only your reply to an actual order preview can confirm an order.")
             if not Draft202012Validator(schemas[name]).is_valid(args):
@@ -370,22 +380,32 @@ class Agent:
                     args = alternate
                     data = await self.tool(name, args)
             if name in {"track_order", "cancel_order"}:
+                if hindi:
+                    return self.say(f"Aapke simulated order ka status: {data['status']}.")
                 return self.say(f"Simulated order {data['order_id']} is {data['status']}.")
             if name in {"add_to_cart", "view_cart"}:
-                self.say(summary(data) + "\n")
+                self.say(("Aapka cart · " if hindi else "") + summary(data) + "\n")
                 if name == "add_to_cart" or direct:
                     return
                 observation = model_cart(data)
             else:
+                if routed and text == hinglish.ALTERNATIVE:
+                    matches = [m for m in data["restaurants"]
+                               if "paneer" not in m["best_match"]["dish"]["name"].casefold()]
+                    data = dict(data, restaurants=matches, count=len(matches))
                 dishes = data.get("dishes", [m["best_match"]["dish"] for m in data.get("restaurants", [])])
                 choices = [{k: d[k] for k in ("id", "restaurant_id", "name", "price")} for d in dishes]
                 self.state["choices"] = choices
                 self.results(data, args)
                 if not choices:
+                    if hindi:
+                        return self.say("In filters mein kuch nahi mila. Kaunsi preference badlein?")
                     return self.say("No matches meet these requirements. Which preference should we revisit?")
                 qty = args.get("quantity", 1)
                 lead = choices[0]
                 portion = f" for {qty}" if qty > 1 else ""
+                if hindi:
+                    return self.say(f"{lead['name']} ₹{lead['price'] * qty} mein mil raha hai. Kaunsa option pasand hai?")
                 self.say(f"{lead['name']} fits your search at ₹{lead['price'] * qty}{portion}. "
                          "You can add it or explore another option." if len(choices) > 1 else
                          f"I found one match, {lead['name']} at ₹{lead['price'] * qty}{portion}.")

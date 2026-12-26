@@ -18,6 +18,14 @@ Choose **Home** to explore open restaurants in your saved city. Narrow the resul
 
 Choose **Genie** to return to the conversation. Open the tool trace to see what ran. Home keeps the current conversation limits. **New chat** clears the conversation but preserves your cart and its limits. On a phone, tap the bag for your cart and the profile icon to sign out.
 
+### Hinglish and meal suggestions
+
+Try “Bhai, ₹300 ke andar kuch spicy veg khana chahiye” and “Peanuts bilkul nahi hona chahiye.” Ask “Pehla restaurant ka menu dikhao” to see the first result’s menu. “Pehla add karo” selects its first dish. “Isko do kar do” changes a single cart line to two, subject to the same limits.
+
+Use “Checkout dikhao” for a preview. “Nahi, order mat karo” declines it. “Haan, order confirm karo” requires an active preview and a separate second approval above ₹2,000. A casual “haan” alone cannot place an order. Ask “Mera order kahan hai?” about an order placed in this conversation.
+
+Home highlights up to two in-budget picks for the current meal period in India. The [meal rules](ARCHITECTURE.md#meal-periods-and-hinglish) use dish names and label fallback results. The catalogue has no meal-time labels. Hinglish covers common Roman-script phrases, not every dialect or spelling. For ambiguous requests, use a card or restate one change at a time.
+
 ## Try a conversation
 
 > Find vegetarian meals under ₹500 without peanuts.
@@ -140,16 +148,18 @@ In a second terminal run `npm --prefix frontend run dev`. Open the URL printed b
 
 ## Evaluation
 
-**40/40 sample cases passed** on 27 December 2026 IST using [backend 5e4e81a](https://github.com/Sindhu-Yesilanka/sindhu-twiggy-genie/commit/5e4e81ac2e95d23370694eb39226743d88dfbbe7). The [RC4 report](docs/evaluation_rc4.json) counts 23 model-assisted and 17 deterministic passes. The rubric accepts verified unavailability in six cases. Excluding that credit gives 34/40. These are known cases, not a hidden-test score.
+**40/40 sample cases passed** in the [RC5 rerun](docs/evaluation_rc5.json) and the [RC4 run](docs/evaluation_rc4.json) on 27 December 2026 IST. Both runs recorded 23 model-assisted and 17 deterministic passes, including six verified unavailable outcomes. Excluding that credit gives 34/40. These are known cases under the project rubric. Hidden-test results remain unknown.
 
-| Metric | RC4 | 26 December baseline |
-| --- | ---: | ---: |
-| Tasks passed | 40/40 | 38/40 (95%) |
-| Cases with observed constraint violations | 0 | 0 |
-| MCP calls per attempt | 2.075 | 1.70 |
-| Mean latency including pacing | 6.451 s | 10.065 s |
-| Median latency | 4.156 s | 4.571 s |
-| Estimated cost for reported usage | US$0.0105685 | US$0.010977 |
+| Metric | RC5 | RC4 | 26 December baseline |
+| --- | ---: | ---: | ---: |
+| Tasks passed | 40/40 | 40/40 | 38/40 (95%) |
+| Cases with observed constraint violations | 0 | 0 | 0 |
+| MCP calls per attempt | 2.075 | 2.075 | 1.70 |
+| Mean latency including pacing | 6.810 s | 6.451 s | 10.065 s |
+| Median latency | 4.313 s | 4.156 s | 4.571 s |
+| Estimated cost for reported usage | US$0.01058025 | US$0.0105685 | US$0.010977 |
+
+RC5 used the isolated test project, gemini-3.1-flash-lite without fallback and the RC4 review settings. One read timeout recovered. Usage covered 24 of 25 attempts and 39,451 tokens. The run used the bonus branch based on 93f3efa before removing a standalone “mein” language trigger to preserve “chow mein”. None of the 40 sample prompts contained that word. The separate [Hinglish suite](backend/tests/test_hinglish.py) was rerun after that correction.
 
 RC4 reported 39,449 tokens across 24 model attempts. For the historical run, usage was available for 25 of 28 model attempts. Actual charges are unknown. [Rubric and failure analysis](backend/evaluations/README.md) · [Historical full results](docs/evaluation_8g_final.json) · [Targeted checks](docs/evaluation_8h_targeted.json)
 
@@ -174,7 +184,7 @@ Run backend commands in the activated environment. Check for skipped database te
 
 ## Deployment and limits
 
-[RC4](https://github.com/Sindhu-Yesilanka/sindhu-twiggy-genie/tree/twiggy-mandatory-rc.4) serves the frontend and API from [one Render Free service](deploy/RENDER.md). After 15 idle minutes, allow time to wake. Check [health](https://sindhu-twiggy-genie.onrender.com/health) and [readiness](https://sindhu-twiggy-genie.onrender.com/ready) before a session. Neither checks model quota.
+[RC5](https://github.com/Sindhu-Yesilanka/sindhu-twiggy-genie/tree/twiggy-final-rc.5) serves the frontend and API from [one Render Free service](deploy/RENDER.md). After 15 idle minutes, allow time to wake. Check [health](https://sindhu-twiggy-genie.onrender.com/health) and [readiness](https://sindhu-twiggy-genie.onrender.com/ready) before a session. Neither checks model quota.
 
 Delivery times are estimates. Allergen checks use catalogue labels. The simulator cannot verify kitchen practices, nutritional claims or real traffic. [Verified features and test scope](docs/RELEASE.md) · [Scaling trade-offs](ARCHITECTURE.md#operations)
 
@@ -182,4 +192,4 @@ Delivery times are estimates. Allergen checks use catalogue labels. The simulato
 
 **Sindhu Yesilanka** · India AI Open, Round 2 · AI Engineer track
 
-Codex assisted with implementation, debugging, tests, evaluation, release operations and documentation. Gemini is the runtime planner. The [AI usage log](docs/RELEASE.md#ai-usage-log) describes where assistance was used and how the work was checked.
+Codex assisted with implementation, debugging, tests, evaluation, release operations and documentation. For RC5, Codex helped implement and test the Hinglish command rules and meal ranking. Gemini is the runtime planner. The [AI usage log](docs/RELEASE.md#ai-usage-log) describes where assistance was used and how the work was checked.

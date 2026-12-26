@@ -1,4 +1,5 @@
 ﻿import { createContext, useContext, useEffect, useState } from 'react'
+import { mealPeriod, mealPicks } from './meals'
 import { ShoppingBag, Plus, Minus, Trash2, Clock3, Star, ShieldCheck, TriangleAlert } from 'lucide-react'
 import {
   money,
@@ -47,6 +48,16 @@ export function Choices({ data, add, busy, menu, profile, cart, cuisine }: {
           dish: m.dish, quantity: m.quantity, restaurant, eta: m.eta_minutes,
         }))
     : data.dishes.map(dish => ({ dish, quantity: 1, restaurant: data.restaurant, eta: data.eta_by_dish[dish.id] }))
+  const home = cuisine !== undefined && 'restaurants' in data
+  const [period, setPeriod] = useState(() => mealPeriod(new Date()))
+  useEffect(() => {
+    if (!home) return
+    const update = () => setPeriod(mealPeriod(new Date()))
+    update()
+    const timer = window.setInterval(update, 30000)
+    return () => clearInterval(timer)
+  }, [home])
+  const group = home ? mealPicks(items, profile.budget, period) : null
   const f = data.filters ?? {}
   const excluded = [...new Set([...profile.allergens, ...cart.extra_allergens, ...(f.extra_allergens ?? [])])]
   const caps = [cart.max_total, f.max_total].filter((x): x is number => x != null)
@@ -62,12 +73,9 @@ export function Choices({ data, add, busy, menu, profile, cart, cuisine }: {
     f.min_spice != null && 'Spice from ' + f.min_spice,
     f.max_spice != null && 'Spice up to ' + f.max_spice,
   ].filter(Boolean))]
-  return <>
-    <div className="criteria">{criteria.map(c => <span key={String(c)}>{c}</span>)}</div>
-    {caution}
-    {!items.length && <p role="status">No matching dishes. Try another cuisine or check your filters.</p>}
+  const cards = (rows: typeof items) => (
     <div className="cards">
-      {items.map(({ dish: d, restaurant: r, eta, quantity }) => (
+      {rows.map(({ dish: d, restaurant: r, eta, quantity }) => (
         <article key={d.id}>
           <div className="row">
             <small>{r.cuisine}</small>
@@ -90,6 +98,24 @@ export function Choices({ data, add, busy, menu, profile, cart, cuisine }: {
         </article>
       ))}
     </div>
+  )
+  return <>
+    <div className="criteria">{criteria.map(c => <span key={String(c)}>{c}</span>)}</div>
+    {caution}
+    {!items.length && <p role="status">No matching dishes. Try another cuisine or check your filters.</p>}
+    {group && items.length > 0 && (
+      <section aria-label="Meal suggestions">
+        <h3>{period.title} · IST</h3>
+        <small>{group.matched
+          ? 'Picked by dish name within your usual budget.'
+          : group.picks.length
+            ? 'No time-specific matches. Here are other options within budget.'
+            : 'No picks within your usual budget. Other results are listed below.'}</small>
+        {group.picks.length > 0 && cards(group.picks)}
+        {group.rest.length > 0 && <h3>More restaurants</h3>}
+      </section>
+    )}
+    {cards(group?.rest ?? items)}
   </>
 }
 

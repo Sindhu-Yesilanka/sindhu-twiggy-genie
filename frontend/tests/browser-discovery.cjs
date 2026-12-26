@@ -36,6 +36,15 @@ await click('Create account')
 await p.locator('.cards article').first().waitFor()
 await idle()
 stage='home'
+const meal = p.getByRole('region', {name:'Meal suggestions'})
+assert.match(await meal.locator('h3').first().innerText(), /IST/)
+const picks = meal.locator('article')
+assert.ok(await picks.count() > 0 && await picks.count() <= 2)
+for (const card of await picks.all()) {
+  assert.match(await card.innerText(), /Within usual budget/)
+  assert.match(await card.locator('.dietary b').innerText(), /Vegetarian/)
+  assert.doesNotMatch(await card.locator('.dietary').innerText(), /peanut/i)
+}
 await shot('home',{type:'jpeg',quality:91,path:root+'/home.jpg'})
 await p.setViewportSize({width:390,height:844})
 await shot('mobile',{type:'jpeg',quality:92,path:root+'/mobile.jpg'})
@@ -87,6 +96,11 @@ await p.setViewportSize({width:1360,height:930})
   await p.locator('.cards article').first().waitFor()
   console.log('PASS menu, cart facts and removal')
 
+stage='hinglish'
+await send('Bhai, 300 ke andar kuch spicy veg khana chahiye.')
+await p.locator('.turn .criteria').first().waitFor()
+assert.match(await p.locator('.turn .criteria').first().innerText(), /300/)
+await click('New chat')
 stage='discover'
 await send('Find vegetarian meals under 500 without peanuts')
 await p.locator('.turn .cards article').first().waitFor()
