@@ -16,21 +16,25 @@ async function exercise(browser) {
   })
   const click = name => p.getByRole('button', { name, exact: true }).click()
   const fill = (name, value) => p.locator('[name=' + name + ']').fill(String(value))
-  const idle = () => p.waitForSelector('.top button:enabled')
+  const idle = () => p.waitForSelector('.top button:last-child:enabled')
   async function read(path) {
     const response = await p.request.get(url + '/api/' + path, { headers })
     assert.ok(response.ok())
     return response.json()
   }
   const cart = () => read('cart')
+  // Leave room for direct stale-approval probes within the ten-turn window.
+  let turns = 0
   async function turn(action) {
+    if (turns && turns % 8 === 0) await p.waitForTimeout(61000)
+    turns++
     const ready = p.waitForResponse(r => r.url() === url + '/api/chat')
     if (typeof action === 'function') await action()
     else {
       await p.getByLabel('Message Genie').fill(action)
       await click('Send message')
     }
-    assert.ok((await ready).ok())
+    assert.equal((await ready).status(), 200)
     await idle()
     const stream = await p.evaluate(() => window.streamCopy)
     const events = {}
@@ -73,7 +77,7 @@ async function exercise(browser) {
   assert.ok(index >= 0)
   const match = results.restaurants[index].best_match
   assert.ok(match.eta_minutes <= 30 && match.dish.veg_type === 'veg')
-  await turn(() => p.locator('.turn .cards button').nth(index).click())
+  await turn(() => p.locator('.turn .cards button.outline').nth(index).click())
   await increase()
   const preview = await review()
   assert.equal(preview.cart.total, 2 * match.dish.price)

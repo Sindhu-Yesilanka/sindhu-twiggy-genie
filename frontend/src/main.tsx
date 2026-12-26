@@ -16,7 +16,7 @@ import {
 import '@fontsource-variable/dm-sans'
 import './style.css'
 import { Account, Brand, Preferences, preferences } from './Account'
-import { Approval, Basket, Choices, History } from './Commerce'
+import { Facts, Approval, Basket, Choices, History } from './Commerce'
 import {
   client,
   problem,
@@ -26,7 +26,7 @@ import {
   type Profile,
   type Cart,
   type Results,
-  type Search,
+  type Dish,
   type Order,
 } from './api'
 
@@ -36,10 +36,12 @@ interface Turn {
   text: string
   tools: Trace[]
   results: Results[]
+  profile: Profile
+  cart: Cart
   order?: Order
 }
 type Panel = 'Profile' | 'Cart' | 'Orders'
-function Modal({ title, close, children }: { title: Panel; close: () => void; children: ReactNode }) {
+function Modal({ title, close, children, home }: { home: () => void; title: Panel; close: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     ref.current?.showModal()
@@ -48,6 +50,7 @@ function Modal({ title, close, children }: { title: Panel; close: () => void; ch
     <dialog aria-label={title} ref={ref} onCancel={close}>
       <div className="row">
         <h2>{title === 'Cart' ? '' : title}</h2>
+        <button type="button" onClick={home}>Home</button>
         <button aria-label="Close" onClick={close}>
           <X />
         </button>
@@ -70,8 +73,13 @@ function Workspace({ token, exit }: { token: string; exit: (notice: string) => v
     [busy, wait] = useState(false),
     [error, fail] = useState('')
   const [draft, type] = useState(''),
-    [suggestions, suggest] = useState<Search>(),
+    [suggestions, suggest] = useState<Results>(),
     [retry, refresh] = useState(0)
+  const [home, setHome] = useState(true)
+  const [restaurant, select] = useState('')
+  const [cuisine, filter] = useState('')
+  const [facts, describe] = useState<Record<string, Dish>>({})
+  const [added, feedback] = useState('')
   const [catalogError, setCatalogError] = useState('')
   const cid = useRef<string | undefined>(undefined),
     feed = useRef<HTMLDivElement>(null)
@@ -130,12 +138,21 @@ function Workspace({ token, exit }: { token: string; exit: (notice: string) => v
     }
   }, [api, retry])
   useEffect(() => {
-    if (!profile) return
+    if (!cart?.items.length) {
+      describe({})
+      return
+    }
+    let live = true
+    api.facts().then(data => { if (live) describe(data) }).catch(() => { if (live) describe({}) })
+    return () => { live = false }
+  }, [api, cart?.version])
+  useEffect(() => {
+    if (!profile || !home || busy) return
     let live = true
     suggest(undefined)
     setCatalogError('')
     api
-      .suggestions()
+      .discover(cid.current, restaurant)
       .then((data) => {
         if (live) suggest(data)
       })
@@ -145,9 +162,9 @@ function Workspace({ token, exit }: { token: string; exit: (notice: string) => v
     return () => {
       live = false
     }
-  }, [api, profile, retry])
+  }, [api, profile, retry, restaurant, home, busy, cart?.version])
   useEffect(() => {
-    if (busy || pending) feed.current?.scrollTo(0, feed.current.scrollHeight)
+    if (!home && (busy || pending)) feed.current?.scrollTo(0, feed.current.scrollHeight)
   }, [turns, busy, pending])
 
   async function run(action: () => Promise<void>, checkOrders = () => false) {
@@ -176,11 +193,12 @@ function Workspace({ token, exit }: { token: string; exit: (notice: string) => v
       }
     }
   }
-  function send(message: string, reply?: string) {
-    if (!message.trim() || locked.current) return
+  function send(message: string, reply?: string, display = message) {
+    if (!profile || !cart || !message.trim() || locked.current) return
     open(undefined)
     approve(undefined)
-    const turn: Turn = { request: message, text: '', tools: [], results: [] }
+    setHome(false)
+    const turn: Turn = { profile, cart, request: display, text: '', tools: [], results: [] }
     const paint = () => show([...turns, { ...turn, tools: [...turn.tools], results: [...turn.results] }])
     paint()
     let orderWrite = Boolean(reply)
@@ -257,7 +275,18 @@ function Workspace({ token, exit }: { token: string; exit: (notice: string) => v
         )}
       </main>
     )
+  function explore(id = '') {
+    open(undefined)
+    select(id)
+    filter('')
+    feedback('')
+    suggest(undefined)
+    refresh(n => n + 1)
+    setHome(true)
+    feed.current?.scrollTo(0, 0)
+  }
   function reset() {
+    explore()
     cid.current = undefined
     show([])
     approve(undefined)
@@ -280,6 +309,7 @@ function Workspace({ token, exit }: { token: string; exit: (notice: string) => v
   )
   const count = cart.items.reduce((n, i) => n + i.quantity, 0)
   return (
+    <Facts.Provider value={facts}>
     <div className="shell">
       <header>
         <Brand />
@@ -309,17 +339,22 @@ function Workspace({ token, exit }: { token: string; exit: (notice: string) => v
       <main className="workspace">
         <section className="chat">
           <div className="row top">
-            <h2>
-              <Sparkles />
-              Genie
-            </h2>
+            <button aria-pressed={home} onClick={() => explore()}>Home</button>
+            <button aria-pressed={!home} onClick={() => {
+              setHome(false)
+              requestAnimationFrame(() => {
+                feed.current?.scrollTo(0, feed.current.scrollHeight)
+                document.querySelector<HTMLInputElement>('.composer input')?.focus()
+              })
+            }}><Sparkles /> Genie</button>
             <button disabled={busy} onClick={reset}>
               <Plus /> New chat
             </button>
           </div>
           <div className="feed" ref={feed} tabIndex={0} aria-label="Conversation">
-            {!turns.length && (
+            {home && (
               <>
+                {!restaurant && <>
                 <section className="hero">
                   <h1>
                     What are you
@@ -340,20 +375,40 @@ function Workspace({ token, exit }: { token: string; exit: (notice: string) => v
                   ))}
                 </div>
                 <h2>Explore {profile.city}</h2>
+                </>}
+                {restaurant && <button onClick={() => explore()}>← All restaurants</button>}
+                {added && <p role="status">{added}</p>}
                 {catalogError ? (
                   <div role="alert">
                     {catalogError} <button onClick={() => refresh(retry + 1)}>Retry</button>
                   </div>
                 ) : !suggestions ? (
                   <p role="status">Finding dishes…</p>
-                ) : suggestions.restaurants.length ? (
-                  <Choices data={suggestions} send={send} busy={busy} />
                 ) : (
-                  <p>No matching restaurants right now.</p>
+                  <>
+                    {'restaurants' in suggestions ? (
+                      <label>Cuisine
+                        <select value={cuisine} onChange={e => filter(e.target.value)}>
+                          <option value="">All cuisines</option>
+                          {[...new Set(suggestions.restaurants.map(m => m.restaurant.cuisine))].sort()
+                            .map(c => <option key={c}>{c}</option>)}
+                        </select>
+                      </label>
+                    ) : <h2>{suggestions.restaurant.name} · Menu</h2>}
+                    <Choices data={suggestions} menu={explore} profile={profile} cart={cart}
+                      cuisine={cuisine} busy={busy} add={dish => run(async () => {
+                        approve(undefined)
+                        feedback('')
+                        setCart(await api.add(dish.id, cart.version, cid.current))
+                        feedback(dish.name + ' added to your cart.')
+                        channel.current?.postMessage('refresh')
+                      })} />
+                  </>
                 )}
               </>
             )}
-            <div role="log" aria-label="Chat messages">
+            {!home && !turns.length && <p>What would you like to eat? Tell me about your budget or dietary needs.</p>}
+            <div hidden={home} role="log" aria-label="Chat messages">
               {turns.map((turn, index) => (
                 <div key={index} className="turn">
                   <div className="bubble">{turn.request}</div>
@@ -383,7 +438,9 @@ function Workspace({ token, exit }: { token: string; exit: (notice: string) => v
                   )}
                   {turn.text && <div className="answer">{turn.text}</div>}
                   {turn.results.map((r, i) => (
-                    <Choices key={i} data={r} send={send} busy={busy} />
+                    <Choices key={i} data={r} busy={busy} profile={turn.profile} cart={turn.cart}
+                      menu={explore} add={(dish, n) => send('Add ' + n + ' of ' + dish.id + ' to my cart',
+                        undefined, 'Add ' + n + ' × ' + dish.name)} />
                   ))}
                   {turn.order && (
                     <button className="outline" onClick={() => open('Orders')}>
@@ -394,7 +451,7 @@ function Workspace({ token, exit }: { token: string; exit: (notice: string) => v
                 </div>
               ))}
             </div>
-            {pending && (
+            {!home && pending && (
               <Approval
                 key={pending.reply_to}
                 preview={pending}
@@ -402,12 +459,13 @@ function Workspace({ token, exit }: { token: string; exit: (notice: string) => v
                 answer={(s) => send(s, pending.reply_to)}
               />
             )}
-            {busy && (
+            {!home && busy && (
               <div role="status" className="inline">
                 <LoaderCircle className="spin" /> Working…
               </div>
             )}
           </div>
+          {home && added && <button onClick={() => open('Cart')}>View cart · {count}</button>}
           {!panel && notice}
           <form
             className="composer"
@@ -435,7 +493,7 @@ function Workspace({ token, exit }: { token: string; exit: (notice: string) => v
         <aside>{basket}</aside>
       </main>
       {panel && (
-        <Modal title={panel} close={() => open(undefined)}>
+        <Modal home={() => explore()} title={panel} close={() => open(undefined)}>
           {notice}
           {panel === 'Orders' ? (
             <History api={api} />
@@ -477,6 +535,7 @@ function Workspace({ token, exit }: { token: string; exit: (notice: string) => v
         </Modal>
       )}
     </div>
+    </Facts.Provider>
   )
 }
 function App() {

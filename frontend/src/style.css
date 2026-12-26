@@ -654,3 +654,46 @@ dialog form {
     padding-bottom: max(24px, env(safe-area-inset-bottom));
   }
 }
+
+.top button[aria-pressed='true'], .criteria span {
+  background: #ffe8cf;
+  color: #883512;
+}
+.top button:last-child { margin-left: auto; }
+.criteria {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 14px 0 8px;
+}
+.criteria span {
+  font-size: 13px;
+  padding: 5px 10px;
+  border-radius: 16px;
+}
+.dietary {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
+.caution { display: block; margin: 8px 0; }
+.cards .row, .trace { flex-wrap: wrap; }
+.cards article, .chat, .feed, .composer input, dialog form { min-width: 0; }
+dialog, aside { overflow-wrap: anywhere; }
+dialog > .row:first-child {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--paper);
+}
+@media (max-width: 960px) {
+  .shell button { min-height: 44px; }
+  .top { gap: 2px; }
+  .top button { padding: 8px; }
+  .composer input { font-size: 16px; }
+  .chat { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+}
+@media (max-width: 360px) {
+  .top button { font-size: 14px; padding: 6px; }
+  .top button:last-child svg { display: none; }
+}

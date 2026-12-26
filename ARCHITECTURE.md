@@ -1,39 +1,319 @@
 # Twiggy Genie architecture
 
+[Live app](https://sindhu-twiggy-genie.onrender.com/) · [Setup](README.md#run-locally) · [MCP contract](docs/MCP_CONNECTION.md) · [Verification](docs/RELEASE.md)
+
+[Components](#component-architecture) · [Data model](#persistence-model) · [Discovery](#discovery-and-agent-orchestration) · [Checkout](#checkout-and-confirmation) · [Operations](#operations)
+
+**One commerce implementation serves two clients.** Genie translates a conversation into calls to the same eight tools an external assistant can use. The server decides which dishes are eligible, what they cost and whether a confirmation is still valid. Orders are simulated.
+
+## System context
+
 ```mermaid
-flowchart TD
-  UI[React] -->|profile, cart, orders| API[FastAPI]
-  UI -->|POST chat / streamed events| Genie[Genie orchestrator]
-  Genie <-->|restricted planning| Model[Gemini]
-  Genie -->|user bearer| MCP[Streamable HTTP /mcp]
-  Client[External assistant] -->|user bearer| MCP
-  API --> S[Commerce and checkout services]
-  MCP --> S
-  S --> Catalog[Validated v1 archive in memory]
-  S --> PG[(PostgreSQL)]
-  Genie --> PG
+flowchart LR
+    Customer["Customer"] -->|Chat and cart| Web["Twiggy web app"]
+    Customer -->|Conversation| Other["External MCP client"]
+    Web <-->|REST and streamed chat| Service["Twiggy Genie service"]
+    Other <-->|Authenticated Streamable HTTP| Service
+    Service <-->|Planning when needed| Gemini["Gemini"]
+    Service <-->|Account and order state| Neon[("Neon PostgreSQL")]
+    ZIP["Organizer v1 archive"] -->|Startup| Service
 ```
 
-## State and trust
+The browser and external clients use bearer sessions. The web app can edit a cart directly over REST or through a chat turn. Both paths use the same account-scoped rows. An external client must use the same account's session to see that cart. A new evaluation token starts a new account.
 
-* A User owns a UserProfile, expiring AuthTokens, a Cart with CartItems, Conversations, Confirmations and Orders with OrderItems. See [ORM mappings](backend/app/models.py) and [schema history](backend/migrations/versions). Passwords use Argon2id. Token digests identify sessions. The server derives ownership from the bearer on each protected request.
-* The catalogue loads once per worker. Original IDs connect mutable database rows to immutable menu records. This avoids a second catalogue importer and requires identical archive bytes on every worker. Keep raw descriptions out of model context. Authenticated discovery filters by profile and active restrictions. Public catalogue endpoints are informational.
-* The profile can carry a pin in the address suffix ` [geo:latitude,longitude]`. Travel minutes are rounded up after dividing great-circle distance by 24 km/h and converting to minutes. Add dish prep time and use the slowest line for the cart. Without a pin use a labelled city estimate based on the mean restaurant coordinates. This keeps addressless test profiles usable. Traffic, routing and street geocoding are outside the simulation.
-* The server reprices edits and checks diet, allergens, opening state and hard limits. The default profile budget signals preference. Explicit caps restrict the cart. Edits use versions to detect conflicts. Replacing a dish in one transaction avoids a partially applied remove/add sequence.
-* Chat keeps scoped state between requests. Deterministic rules handle recognized commands and approvals. Gemini can propose bounded steps for other requests. The orchestrator checks intent, calls the same authenticated tools as an external client and streams progress. Extra HTTP and model latency buy a common authorization path. Treat provider errors as inconclusive.
-* Preview binds the owner, profile and cart to a short-lived challenge. Only an explicit matching reply can advance Genie checkout. Above ₹2,000 a second challenge replaces the first without extending its deadline. Placement consumes approval and persists a simulated order. External clients must collect human consent themselves. After a lost response look up the approved cart version before another action. Never blindly retry a write.
-* Order status derives from elapsed database time when read. This avoids a background worker but clients need to refresh. Cancellation closes at preparation. Use an independent Neon test project for integration, browser and evaluation traffic.
+## Component architecture
 
-For generic light meals, the agent discloses that the catalogue has no nutrition data and applies the supported constraints. Named dishes still go through the planner. Direct previews skip tool discovery after session initialization. The agent reads the authenticated cart, checks constraints, requests an MCP preview and checks its version and contents again before showing a challenge. A lost preview response cannot authorize an order. The customer must request another preview.
+```mermaid
+flowchart TD
+    Browser["React workspace"] --> Guard["ASGI request guard"]
+    Remote["External assistant"] --> Guard
+    Guard --> Rest["Account, catalogue, cart and order routes"]
+    Guard --> Chat["POST /api/chat"]
+    Guard --> Transport["Authenticated /mcp"]
+    Chat --> State["Claim and save turn"]
+    Chat --> Agent["Genie policy and orchestrator"]
+    Agent <-->|Optional proposal| Adapter["Gemini adapter"]
+    Agent -->|Bearer over loopback HTTP| Guard
+    Transport --> Tools["Typed MCP adapters"]
+    Tools --> Commerce["Cart, checkout and order services"]
+    Rest --> Commerce
+    Tools --> Search["Search and menu queries"]
+    Rest --> Search
+    Search --> Memory["Read-only catalogue"]
+    Commerce --> Memory
+    Commerce --> Data[("PostgreSQL")]
+    State --> Data
+    Rest --> Data
+```
 
-Use a valid saved pin for a destination-specific estimate. A text-only address cannot establish the destination. The UI labels the fallback as a city estimate. Even a pin gives simulated travel time, without traffic or street routing.
+### Browser
+
+[React and TypeScript](frontend/src/main.tsx) keep the token, rendered turns and current preview in memory. A page reload requires a fresh login. The server retains the profile, cart and orders. [Account.tsx](frontend/src/Account.tsx) collects preferences. [Commerce.tsx](frontend/src/Commerce.tsx) renders recommendations, the cart, approval controls and order history.
+
+### Manual discovery and explanations
+
+Home and Genie share the same authenticated cart. [The cart router](backend/app/cart_api.py) resolves the owner before reading conversation limits. Home requests GET /api/cart/discover. The server uses the same browse function as search_restaurants, with a maximum of 100 restaurants. The client groups the already eligible results by cuisine. A restaurant selection adds restaurant_id and invokes the same filtered menu logic as get_menu. Manual browsing requires neither a provider call nor a simulated MCP trace.
+
+POST /api/cart/items applies conversation limits when a conversation is supplied and rechecks the full proposed cart under the normal locks. GET /api/cart/facts supplies catalogue metadata for owned cart lines. Chat cards instead send an explicit selection to the agent. Identifiers travel on the wire, while the interface shows dish names. SSE result events add search criteria and menu context without changing MCP contracts. The UI combines those criteria with the profile and cart snapshot at request time. Older cards can go stale after a profile change. The write path validates current permissions again.
+
+The fixed Home and Genie controls switch views without losing pending history. New chat clears conversational state in the client. The stored cart survives. A filtered menu describes individual options and cannot guarantee that a combined cart fits the cap or belongs to one restaurant.
+
+
+[api.ts](frontend/src/api.ts) sends authenticated POST requests with Fetch and decodes server-sent events (SSE) from the response body. The UI renders tool progress, results, conflicts, previews and completion events. A missing completion event signals an interrupted stream. Focus changes and BroadcastChannel notifications trigger reconciliation with the server. A changed profile or cart version dismisses a pending preview.
+
+### Service boundaries
+
+| Component | Responsibilities |
+| --- | --- |
+| [FastAPI factory](backend/app/main.py) | Load the catalogue during lifespan startup, initialize authentication and database access, and install REST routes, MCP and chat. |
+| [Account routes](backend/app/accounts.py) | Create regular and evaluation identities, issue sessions and manage profiles. |
+| [Chat endpoint](backend/app/chat_api.py) | Claim a turn, open an authenticated MCP session, run the agent and stream queued events. |
+| [MCP transport](backend/app/mcp_http.py) and [tool adapters](backend/app/mcp_tools.py) | Check Host, Origin and bearer, expose schemas, validate arguments and dispatch to services. |
+| [Catalogue](backend/app/catalog.py) and [commerce](backend/app/commerce.py) | Filter eligible dishes, estimate arrival, price carts and validate proposed mutations. |
+| [Checkout](backend/app/checkout.py) and [orders](backend/app/orders.py) | Bind previews to state, consume approvals, persist snapshots and calculate lifecycle status. |
+
+FastAPI and Pydantic give each boundary typed inputs. The official MCP Python SDK handles the stateless Streamable HTTP transport. Synchronous database and tool work runs in a thread pool on async paths. The loopback hop adds latency but exercises the same authentication and schemas as a remote client.
+
+## Identity and isolation
+
+- **Regular accounts** use normalized email and Argon2id password hashes. An evaluation account has a profile without email or password. Each successful `POST /api/eval/token` creates a separate identity.
+- **Sessions** use opaque bearer tokens. [AuthService](backend/app/auth.py) stores SHA-256 digests and checks timestamps and revocation. Logout revokes the current token. The default regular and evaluation lifetimes are each 86,400 seconds.
+- **Authorization** starts with exactly one Authorization header. The server derives the owner from the session. MCP authenticates before transport dispatch and checks the bearer again inside each tool transaction. Order lookups include the owner, even when the caller supplies an order ID.
+- **Database scope** is separate from customer authorization. The deployed worker uses a limited runtime role. The application enforces customer ownership. Database keys, constraints and transactions protect structural consistency.
+
+## Persistence model
+
+The nine application tables below are defined in [models.py](backend/app/models.py). The diagram shows selected columns. Alembic tracks revision `0004` in a separate version table. Menu and restaurant IDs reference the loaded catalogue by their original values.
+
+```mermaid
+erDiagram
+    direction LR
+    USERS ||--o| PROFILES : has
+    USERS ||--o{ AUTH_TOKENS : opens
+    USERS ||--o| CARTS : owns
+    CARTS ||--o{ CART_ITEMS : contains
+    USERS ||--o{ CONVERSATIONS : starts
+    USERS ||--o{ CONFIRMATIONS : authorizes
+    USERS ||--o{ ORDERS : places
+    ORDERS ||--o{ ORDER_ITEMS : records
+    USERS {
+        uuid id PK
+        string account_type
+        string email UK
+        string password_hash
+    }
+    PROFILES {
+        uuid user_id PK, FK
+        string city
+        string diet
+        int budget
+        timestamp updated_at
+    }
+    AUTH_TOKENS {
+        uuid id PK
+        uuid user_id FK
+        bytes token_hash UK
+        timestamp expires_at
+        timestamp revoked_at
+    }
+    CARTS {
+        uuid user_id PK, FK
+        string restaurant_id
+        bigint version
+        bigint max_total
+        int max_eta
+    }
+    CART_ITEMS {
+        uuid user_id PK, FK
+        string dish_id PK
+        string restaurant_id FK
+        int quantity
+    }
+    CONVERSATIONS {
+        uuid id PK
+        uuid user_id FK
+        json context
+        bytes pending
+        uuid lease
+        timestamp lease_until
+    }
+    CONFIRMATIONS {
+        bytes digest PK
+        uuid user_id FK
+        bytes binding
+        boolean extra_approval
+        timestamp expires_at
+        timestamp consumed_at
+    }
+    ORDERS {
+        uuid id PK
+        uuid user_id FK
+        bigint cart_version
+        json profile_snapshot
+        bigint total
+        timestamp placed_at
+        timestamp cancelled_at
+    }
+    ORDER_ITEMS {
+        uuid order_id PK, FK
+        string dish_id PK
+        string name
+        int quantity
+        int unit_price
+    }
+```
+
+The composite foreign key from `cart_items(user_id, restaurant_id)` to `carts` prevents lines from spanning restaurants. Each cart line is unique by owner and dish. Orders are unique by owner and cart version. An order keeps its profile and line snapshots after the cart clears. Confirmations bind to a snapshot digest, with no direct order foreign key.
+
+## Discovery and agent orchestration
+
+```mermaid
+sequenceDiagram
+    participant UI as Web chat
+    participant Agent as Genie
+    participant AI as Gemini
+    participant MCP as MCP server
+    participant Catalog as Catalogue
+    UI->>Agent: POST /api/chat
+    Agent->>Agent: Authenticate and claim turn
+    Agent-->>UI: Conversation event
+    Agent->>MCP: Initialize with bearer
+    Agent->>MCP: List tools
+    alt Generic search
+        Agent->>Agent: Extract hard limits
+    else Needs planning
+        Agent->>AI: Request and context
+        AI-->>Agent: Proposed search
+    end
+    Agent->>Agent: Check schema and intent
+    Agent-->>UI: Tool progress
+    Agent->>MCP: search_restaurants
+    MCP->>MCP: Apply profile and cart limits
+    MCP->>Catalog: Filter and rank
+    Catalog-->>MCP: Best matches
+    MCP-->>Agent: Structured results
+    Agent-->>UI: Cards and text via SSE
+    Agent->>Agent: Save and release lease
+    Agent-->>UI: Metrics and done
+```
+
+This sequence follows a successful search. Genie here includes the chat endpoint and the orchestrator. A request like “Find vegetarian meals under ₹500 without peanuts” takes the generic search path. Named foods can trigger model planning.
+
+### What the model can decide
+
+[Policy code](backend/app/genie_policy.py) extracts explicit limits and recognizes common commands. [Genie](backend/app/genie.py) handles direct edits, generic searches, recovery and approval replies. [Substitution rules](backend/app/substitutions.py) help resolve comparisons against the cart. Ambiguity can trigger a clarification instead of a mutation.
+
+For other requests, the [Gemini adapter](backend/app/genie_model.py) disables automatic function execution. **External clients see eight tools. Gemini sees seven.** The model cannot select `place_order`. The orchestrator checks proposed calls against JSON Schema, user intent, active limits and duplicate-call signatures. It permits up to five planning iterations and twelve tool calls per turn. A clarification can stream only through a constrained set of question prefixes. Dish observations use selected fields and exclude untrusted restaurant descriptions.
+
+### Catalogue and estimates
+
+The server reads the restaurant and dish JSON files from the v1 ZIP into memory once per worker, preserving organizer IDs. The 120 restaurants and 3,000 dishes are small enough to scan without another indexing service. A catalogue change requires a consistent archive and worker restart.
+
+1. The authenticated adapter applies the saved city, diet and allergens, then tightens them with applicable cart and request restrictions. Public browsing endpoints accept temporary filters for information only.
+2. The search checks one dish against the full filter set. It excludes closed restaurants and enforces price, quantity, cuisine, spice, restaurant rating and time constraints when supplied.
+3. It ranks within-budget results first, then higher dish rating, shorter ETA, lower total and dish ID. The best match for each restaurant survives.
+4. The estimate adds preparation time to great-circle travel at 24 km/h, rounding travel minutes up. A saved delivery pin takes precedence over the city's mean restaurant coordinates. The slowest line determines cart ETA.
+
+### Conversation state and failure handling
+
+[Turn storage](backend/app/chat_state.py) uses short transactions around network work. A claim checks ownership, locks the conversation row and issues a 150-second lease. It clears persisted pending approval on claim. Saving requires the same owner and lease. Context and aggregate metrics are JSON. Pending approval is separately encrypted with Fernet using a session-derived key. A different login cannot resume that approval.
+
+The agent work deadline is 110 seconds. MCP reads have a 30-second timeout and each Gemini attempt has a 25-second SDK timeout. The adapter allows up to three attempts per step for eligible transient failures before visible text streams. It honors bounded retry delays. Production has no configured fallback models.
+
+If a mutation response is lost, Genie records uncertainty and tries to reconcile the cart or order on a later turn. An interrupted placement can be looked up by approved cart version. Never blindly replay an uncertain write. If state persistence fails, check the authenticated cart and order history before retrying.
+
+## Checkout and confirmation
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant UI as React
+    participant Agent as Genie
+    participant MCP as MCP tools
+    participant DB as PostgreSQL
+    User->>UI: Add a dish
+    UI->>Agent: Chat turn
+    Agent->>MCP: add_to_cart
+    MCP->>DB: Lock and update cart
+    MCP-->>Agent: New cart version
+    Agent-->>UI: Cart event
+    User->>UI: Review order
+    UI->>Agent: Request preview
+    Agent->>MCP: view_cart
+    Agent->>MCP: preview_order
+    MCP->>DB: Save bound digest
+    MCP-->>Agent: Cart and secret ID
+    Agent-->>UI: Preview and reply handle
+    User->>UI: Confirm
+    UI->>Agent: Yes and reply handle
+    Agent->>MCP: Recheck cart
+    Agent->>MCP: place_order
+    MCP->>DB: Lock and check approval
+    opt Total above ₹2,000
+        MCP->>DB: Rotate approval
+        MCP-->>Agent: Second challenge
+        Agent-->>UI: New preview
+        User->>UI: Approve again
+        UI->>Agent: Yes and new handle
+        Agent->>MCP: Recheck and place
+        MCP->>DB: Verify second approval
+    end
+    MCP->>DB: Commit order and clear cart
+    MCP-->>Agent: Simulated order
+    Agent->>MCP: view_cart
+    Agent-->>UI: Order and cart via SSE
+```
+
+This diagram follows a successful chat checkout. A quantity button can also call the cart REST API directly. The shared cart service locks the profile, checks a supplied version, reprices lines and validates the proposed cart before writing. A replacement changes the whole line in one transaction.
+
+**Why keep confirmation in code?** The browser gets a reply handle. Genie holds the confirmation ID and matches the user's affirmative reply to the current preview, limits and cart version. The checkout service checks ownership, stage, expiry, consumption and a digest of the current cart and profile, including profile update time. A changed cart or profile requires a fresh preview. The default window is five minutes. The second challenge retains the original expiry.
+
+External MCP clients receive the confirmation ID directly and must present the preview and collect consent themselves. Possession of a valid ID establishes protocol state. The server cannot observe a person's consent inside a third-party assistant.
+
+## Order lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> PLACED
+    PLACED --> ACCEPTED
+    ACCEPTED --> PREPARING
+    PREPARING --> OUT_FOR_DELIVERY
+    OUT_FOR_DELIVERY --> DELIVERED
+    PLACED --> CANCELLED
+    ACCEPTED --> CANCELLED
+    CANCELLED --> [*]
+    DELIVERED --> [*]
+```
+
+[Order status](backend/app/orders.py) is computed at read time. It advances at 10%, 25%, 75% and 100% of the original ETA, using a minimum duration of one minute. A recorded cancellation takes precedence. The open Orders panel polls active orders every 15 seconds. No delivery worker or push subscription is required, so a client may skip intermediate states between reads.
 
 ## Operations
 
-The [live RC3 service](https://sindhu-twiggy-genie.onrender.com/) uses Render Free. Render terminates TLS and forwards to one Uvicorn worker. The [entry point](deploy/render_app.py) serves the built React client, REST routes, POST chat event stream and [Streamable HTTP MCP](https://sindhu-twiggy-genie.onrender.com/mcp) on one origin. Genie accesses MCP over loopback with the user's bearer. The public service uses the Render hostname and checks supplied origins. Caddy is only used in the alternative VM design.
+```mermaid
+flowchart TD
+    Public["HTTPS clients"] --> Edge["Render TLS termination"]
+    subgraph Render["Render Free web service"]
+        Edge --> Web["Uvicorn • one worker"]
+        Web --> Static["React build in frontend/dist"]
+        Web --> App["FastAPI • REST, chat, MCP"]
+        Secret["Private catalogue file"] -->|Decode and verify SHA-256| Archive["Temporary ZIP"]
+        Archive --> App
+        App -->|Loopback bearer| Web
+    end
+    App -->|Verified TLS and runtime role| PG[("Neon PostgreSQL")]
+    App -->|Model requests| Provider["Gemini API"]
+    Admin["Separate Alembic process"] -->|Migration role| PG
+```
 
-Startup checks the runtime role, independently pinned Neon identity, schema revision 0004 and decoded catalogue checksum. Only the frontend build is mounted as static content. Database connections use certificate and hostname verification. The runtime role cannot migrate the schema. Check [/health](https://sindhu-twiggy-genie.onrender.com/health) for catalogue liveness and [/ready](https://sindhu-twiggy-genie.onrender.com/ready) for database identity and revision. Neither probe asserts Gemini availability.
+The [Render factory](deploy/render_app.py) checks the dedicated role, independent database identity, schema revision `0004` and catalogue checksum. Only the frontend build is mounted for static serving. The [migration process](docs/MIGRATIONS.md) runs separately. [Health](https://sindhu-twiggy-genie.onrender.com/health) checks catalogue liveness. [Readiness](https://sindhu-twiggy-genie.onrender.com/ready) checks database identity and revision. Neither verifies Gemini quota.
 
-The [request guard](backend/app/limits.py) checks declared and received sizes before dispatch, including chunked input. It bounds each body at 1 MiB and streams responses without buffering them. Admission counters use the connection peer, authenticated user or bearer digest. One active chat per user prevents overlapping turns. A proxy peer can be shared by several people. Restarting the single worker resets its counters. See [limits and trade-offs](deploy/RENDER.md#rc3-candidate-safeguards).
+The [request guard](backend/app/limits.py) checks declared length and actual bytes, including chunked uploads, before dispatch. Each body is limited to 1 MiB. Responses stream through. Oversized requests return 413. Throttled requests return 429 with Retry-After. A lock protects up to 2,048 sliding windows. The worker allows one active chat per user, ten turns per minute per user and sixty MCP requests per minute per authenticated token. See [aggregate and public limits](deploy/RENDER.md#rc3-safeguards).
 
-After idle spin-down, allow the service to wake before starting a client session. Respect Retry-After on 429. A timeout during checkout requires checking order history before any further write. The [public test record](docs/RELEASE.md) describes the scope of live verification.
+| Current choice | Consequence | Future option if load increases |
+| --- | --- | --- |
+| One worker and process-local counters | Restarts reset quotas. Proxy peers can be shared. Forwarded IP headers are ignored. | Use shared admission state and a trusted edge before scaling out. |
+| In-memory catalogue | Simple deterministic search with one copy per worker. | Benchmark indexed search against the same eligibility and ranking tests. |
+| Synchronous SQLAlchemy transactions on Neon | The pool allows three regular connections and two overflow connections per engine. | Revisit connection budgets before increasing worker count. |
+| Free hosting and polling | Cold starts and shared compute can delay first responses. | Measure wake time and concurrency before changing hosting. |
+
+These options are design considerations. The deployed service uses the [single-worker configuration](deploy/RENDER.md).

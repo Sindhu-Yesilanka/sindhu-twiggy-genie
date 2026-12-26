@@ -39,7 +39,7 @@ python -m uvicorn deploy.render_app:create --factory --host 0.0.0.0 --port "$POR
 
 [Free limitations](https://render.com/docs/free) · [Secret files](https://render.com/docs/configure-environment-variables) · [Runtime](https://render.com/docs/native-runtimes) · [Streaming](https://render.com/articles/sse-vs-websockets-llm-streaming) · [MCP](https://render.com/articles/building-and-hosting-mcp-servers-a-complete-guide)
 
-## RC3 candidate safeguards
+## RC3 safeguards
 
 Use the same ten variables and commands above. Inspect linked environment groups before deployment.
 The adapter requires a direct Neon URL for `twiggy_runtime`, the independent production pin and

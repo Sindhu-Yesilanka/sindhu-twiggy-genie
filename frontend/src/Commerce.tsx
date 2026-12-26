@@ -1,77 +1,108 @@
-﻿import { useEffect, useState } from 'react'
+﻿import { createContext, useContext, useEffect, useState } from 'react'
 import { ShoppingBag, Plus, Minus, Trash2, Clock3, Star, ShieldCheck, TriangleAlert } from 'lucide-react'
 import {
   money,
   problem,
   readable,
   type Cart,
+  type Profile,
+  type Dish,
   type Preview,
   type Results,
   type Api,
   type Order,
 } from './api'
 
-export function Choices({
-  data,
-  send,
-  busy,
-}: {
-  data: Results
-  send: (s: string) => void
-  busy: boolean
-}) {
-  const items =
-    'restaurants' in data
-      ? data.restaurants.map(({ restaurant, best_match }) => ({
-          dish: best_match.dish,
-          quantity: best_match.quantity,
-          restaurant,
-          eta: best_match.eta_minutes,
-        }))
-      : data.dishes.map((dish) => ({ dish, quantity: 1, restaurant: null, eta: data.eta_by_dish?.[dish.id] ?? null }))
+export const Facts = createContext<Record<string, Dish>>({})
+const diets: Record<string, string> = {
+  veg: 'Vegetarian', nonveg: 'Non-vegetarian', egg: 'Contains egg',
+  jain: 'Jain', eggetarian: 'Eggetarian',
+}
+
+function Dietary({ dish }: { dish?: Dish }) {
   return (
-    <div className="cards">
-      {items.map(({ dish: d, restaurant: r, eta, quantity }) => (
-        <article key={d.id}>
-          <div className="row">
-            <small>{r?.cuisine ?? readable(d.veg_type)}</small>
-            <span className="rating">
-              <Star size={13} fill="currentColor" />
-              {r?.rating ?? d.rating}
-            </span>
-          </div>
-          {r && <h3>{r.name}</h3>}
-          <strong>{d.name}</strong>
-          <small>
-            {d.id} · Spice {d.spice_level}/5 · {eta === null ? d.prep_minutes + ' min prep' :
-              eta + (data.eta_source === 'delivery_pin' ? ' min estimated to pin' : ' min city estimate')}
-          </small>
-          {d.allergens.length > 0 && <small>Contains {d.allergens.map(readable).join(', ')}</small>}
-          <div className="row bottom">
-            <b>{money(d.price * quantity)}{quantity > 1 && ' for ' + quantity}</b>
-            <button
-              className="outline"
-              disabled={busy}
-              aria-label={'Ask Genie to add ' + d.name}
-              onClick={() => send('Add ' + quantity + ' of ' + d.id + ' to my cart')}
-            >
-              <Plus /> Add
-            </button>
-          </div>
-        </article>
-      ))}
+    <div className="dietary">
+      {dish && <b>{diets[dish.veg_type]}{dish.jain_friendly && ' · Jain friendly'}</b>}
+      <small>{!dish?.allergens ? 'Allergens unknown' : dish.allergens.length
+        ? 'Listed allergens · ' + dish.allergens.map(readable).join(', ')
+        : 'No allergens listed'}</small>
     </div>
   )
 }
 
+const caution = <small className="caution">Catalogue information only. Cross-contact with allergens is possible.</small>
+
+export function Choices({ data, add, busy, menu, profile, cart, cuisine }: {
+  data: Results
+  add: (dish: Dish, quantity: number) => void
+  menu: (id: string) => void
+  busy: boolean
+  profile: Profile
+  cart: Cart
+  cuisine?: string
+}) {
+  const items = 'restaurants' in data
+    ? data.restaurants.filter(m => !cuisine || m.restaurant.cuisine === cuisine)
+        .map(({ restaurant, best_match: m }) => ({
+          dish: m.dish, quantity: m.quantity, restaurant, eta: m.eta_minutes,
+        }))
+    : data.dishes.map(dish => ({ dish, quantity: 1, restaurant: data.restaurant, eta: data.eta_by_dish[dish.id] }))
+  const f = data.filters ?? {}
+  const excluded = [...new Set([...profile.allergens, ...cart.extra_allergens, ...(f.extra_allergens ?? [])])]
+  const caps = [cart.max_total, f.max_total].filter((x): x is number => x != null)
+  const times = [cart.max_eta, f.max_eta].filter((x): x is number => x != null)
+  const criteria = [...new Set([
+    profile.city, 'Profile · ' + diets[profile.diet],
+    cart.requested_diet && diets[cart.requested_diet], f.requested_diet && diets[f.requested_diet],
+    cuisine || f.cuisine, f.dish_category && diets[f.dish_category],
+    excluded.length > 0 && 'Exclude ' + excluded.map(readable).join(', '),
+    caps.length > 0 && 'Up to ' + money(Math.min(...caps)),
+    times.length > 0 && 'Within ' + Math.min(...times) + ' min',
+    f.min_rating != null && 'Restaurants rated ' + f.min_rating + '+',
+    f.min_spice != null && 'Spice from ' + f.min_spice,
+    f.max_spice != null && 'Spice up to ' + f.max_spice,
+  ].filter(Boolean))]
+  return <>
+    <div className="criteria">{criteria.map(c => <span key={String(c)}>{c}</span>)}</div>
+    {caution}
+    {!items.length && <p role="status">No matching dishes. Try another cuisine or check your filters.</p>}
+    <div className="cards">
+      {items.map(({ dish: d, restaurant: r, eta, quantity }) => (
+        <article key={d.id}>
+          <div className="row">
+            <small>{r.cuisine}</small>
+            <span className="rating"><Star size={13} fill="currentColor" /> Restaurant {r.rating}</span>
+          </div>
+          <strong>{r.name}</strong>
+          <h3>{d.name}</h3>
+          <small>Dish ★ {d.rating} · Spice {d.spice_level}/5</small>
+          <Dietary dish={d} />
+          <small>{eta} min {data.eta_source === 'delivery_pin' ? 'estimated to pin' : 'city estimate'}
+            {d.price * quantity <= profile.budget ? ' · Within usual budget' : ' · Above usual budget'}
+            {!!excluded.length && ' · No excluded allergen listed'}
+          </small>
+          <div className="row bottom">
+            <b>{money(d.price * quantity)}{quantity > 1 && ' for ' + quantity}</b>
+            <button className="outline" disabled={busy} aria-label={'Add ' + d.name}
+              onClick={() => add(d, quantity)}><Plus /> Add</button>
+          </div>
+          {'restaurants' in data && <button disabled={busy} onClick={() => menu(r.id)}>View menu</button>}
+        </article>
+      ))}
+    </div>
+  </>
+}
+
 type Edit = (id: string, n: number) => void
 function Summary({ cart: c, edit, busy }: { cart: Cart; edit?: Edit; busy: boolean }) {
+  const facts = useContext(Facts)
   return (
     <>
+      {c.items.length > 0 && caution}
       {c.items.map((i) => (
         <div className="line" key={i.dish_id}>
           <div className="row">
-            <strong>{i.name ?? i.dish_id}</strong>
+            <strong>{i.name ?? 'Unavailable dish'}</strong>
             <b>{money(i.total)}</b>
           </div>
           <div className="row">
@@ -98,8 +129,9 @@ function Summary({ cart: c, edit, busy }: { cart: Cart; edit?: Edit; busy: boole
               </div>
             )}
           </div>
+          <Dietary dish={facts[i.dish_id]} />
           {!!i.conflicts?.length && <div role="alert">{i.conflicts.map(readable).join(', ')}</div>}
-          {i.spice_level != null && <small>{i.dish_id} · Spice {i.spice_level}/5</small>}
+          {i.spice_level != null && <small>Spice {i.spice_level}/5</small>}
         </div>
       ))}
       {c.blocked && <div role="alert">Cart blocked · {c.conflicts.map(readable).join(', ')}</div>}
@@ -270,7 +302,7 @@ export function History({ api }: { api: Api }) {
             <b>{money(o.total)}</b>
           </div>
           <small>
-            {new Date(o.placed_at).toLocaleString()} · {o.restaurant_id}
+            {new Date(o.placed_at).toLocaleString()}
           </small>
           {o.items.map((i) => (
             <div key={i.dish_id}>

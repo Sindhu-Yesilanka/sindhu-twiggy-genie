@@ -1,110 +1,185 @@
-﻿# Twiggy Genie
+# Twiggy Genie
 
-**[Open Twiggy Genie](https://sindhu-twiggy-genie.onrender.com/)** · [MCP endpoint](https://sindhu-twiggy-genie.onrender.com/mcp) · [Public verification](docs/RELEASE.md)
+**Find a meal, change your mind and confirm an order in chat.** Twiggy Genie is a food-ordering simulator for six Indian cities. Use the web app or connect an assistant through the Model Context Protocol (MCP). Both use the same cart and checkout rules. No payments or physical deliveries occur.
 
-Render Free can take time to wake after 15 minutes of inactivity. If the first page load stalls, allow the service to start and check [health](https://sindhu-twiggy-genie.onrender.com/health) and [readiness](https://sindhu-twiggy-genie.onrender.com/ready). Both should return HTTP 200.
+[**Try the live app**](https://sindhu-twiggy-genie.onrender.com/) · [Connect an MCP client](docs/MCP_CONNECTION.md) · [Architecture](ARCHITECTURE.md) · [Public verification](docs/RELEASE.md)
 
-Order simulated meals across six Indian cities through streaming web chat or an authenticated MCP client. Discover dishes, edit a shared chat and UI cart, preview an order, confirm, track and cancel. No payments or physical deliveries.
+![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB)
+![FastAPI 0.136.1](https://img.shields.io/badge/FastAPI-0.136.1-007D70)
+![React 19](https://img.shields.io/badge/React-19-116B84)
+![TypeScript 5.9](https://img.shields.io/badge/TypeScript-5.9-3178C6)
+![MCP Python SDK 1.30](https://img.shields.io/badge/MCP_Python_SDK-1.30-473D66)
 
-**Live release [RC3](https://github.com/Sindhu-Yesilanka/sindhu-twiggy-genie/tree/twiggy-mandatory-rc.3).** Public checks covered authentication, discovery, all eight MCP tools, guardrails and simulated checkout. The evaluation below ran locally. Organizer hidden tests remain unknown. [Architecture and trade-offs](ARCHITECTURE.md) · [Connection guide](docs/MCP_CONNECTION.md) · [Tool schemas](docs/mcp-tools.json)
+![Twiggy Genie desktop home with Bengaluru suggestions, chat prompts and an empty cart](docs/assets/home.jpg)
+
+## Browse or ask Genie
+
+Choose **Home** to explore open restaurants in your saved city. Narrow the results by cuisine, open **View menu** and select **Add** without calling Gemini. The cards separate restaurant and dish ratings. The diet badge describes the dish, while the chips above it describe your search. Catalogue labels cannot rule out cross-contact.
+
+Choose **Genie** to return to the conversation. Open the tool trace to see what ran. Home keeps the current conversation limits. **New chat** clears the conversation but preserves your cart and its limits. On a phone, tap the bag for your cart and the profile icon to sign out.
+
+## Try a conversation
+
+> Find vegetarian meals under ₹500 without peanuts.
+
+A restaurant can satisfy a price filter and a diet filter with two different dishes. Genie checks **all constraints against the same dish**, then shows the best eligible match from each restaurant. You can inspect the tool trace, price, allergens and estimated time before adding anything.
+
+1. Create a test account with a unique email, password and fictional address. Choose Bengaluru, vegetarian food and a peanut exclusion. Return with the same login to retrieve your profile and cart.
+2. Send the request above. Select **Add** on a result. Try “Make it two” to see whether the new total still fits. A saved budget influences ranking. An explicit “under ₹500” caps the cart at ₹499.
+3. Select **Review order**. Check the quantities and total, then confirm or decline. A total above ₹2,000 requires a second approval.
+4. Open **Orders** to track the simulation. Cancellation is available until preparation starts.
+
+| Discovery and tool trace | Cart and approval |
+| --- | --- |
+| [![Vegetarian recommendations with a search trace](docs/assets/discovery.png)](docs/assets/discovery.png) | [![Checkout preview alongside the cart and explicit spending limit](docs/assets/checkout.png)](docs/assets/checkout.png) |
+
+<details>
+<summary>Order tracking and mobile layout</summary>
+
+<p>
+  <img src="docs/assets/tracking.png" width="66%" alt="Placed order with its identifier masked and cancellation available">
+  <img src="docs/assets/mobile.jpg" width="21%" alt="Mobile chat home with recommendations and cart shortcut">
+</p>
+
+Captured from the isolated RC4 production build with a synthetic account. The order was cancelled after capture. The mobile view uses a 390 × 844 browser viewport.
+
+</details>
+
+## How it works
+
+```mermaid
+flowchart LR
+    Web["React web app"] -->|Chat| Agent["Genie"]
+    Web -->|REST| API["FastAPI routes"]
+    Agent <-->|Planning| AI["Gemini"]
+    Agent -->|Loopback| MCP["MCP server"]
+    Client["External assistant"] -->|HTTPS| MCP
+    API --> Core["Commerce services"]
+    MCP --> Core
+    Core --> Catalog["In-memory catalogue"]
+    Core --> DB[("PostgreSQL")]
+    Agent -->|Turn state| DB
+```
+
+| Layer | Why it fits |
+| --- | --- |
+| React, TypeScript and Vite | Streamed events update messages, result cards, approvals and the cart in one workspace. |
+| Python, FastAPI and Pydantic | Typed inputs keep account, tool and checkout validation on the server. |
+| Gemini 3.1 Flash-Lite and the official MCP Python SDK | The planner can propose tools for less structured requests. Common commands follow predictable code paths. |
+| PostgreSQL on Neon, SQLAlchemy and Alembic | Transactions bind confirmations to a cart version. Migrations run separately from the web service. |
+
+**Security boundaries.** Argon2id protects passwords. The server derives ownership from the bearer token and checks restrictions again on cart changes. Restaurant descriptions stay out of model observations. Only the application can invoke placement in Genie's approval path. See [how checkout resists stale and repeated requests](ARCHITECTURE.md#checkout-and-confirmation).
+
+## Connect an assistant
+
+Send a JSON profile to `POST https://sindhu-twiggy-genie.onrender.com/api/eval/token` with `Content-Type: application/json`. Each successful request creates a fresh, isolated evaluator account.
+
+```json
+{"city":"Bengaluru","diet":"veg","allergens":["peanut"],"budget":500}
+```
+
+Use the returned `token` in `Authorization: Bearer <token>` on every Streamable HTTP request to `https://sindhu-twiggy-genie.onrender.com/mcp`. Keep it private. [Inspector and SDK instructions](docs/MCP_CONNECTION.md) · [Tool schemas](docs/mcp-tools.json)
+
+| Tool | Purpose |
+| --- | --- |
+| `search_restaurants` | Find open restaurants with a dish matching the user's constraints. |
+| `get_menu` | List eligible dishes and estimates for one restaurant. |
+| `add_to_cart` | Add, set a quantity, remove or replace a line. |
+| `view_cart` | Reprice the cart and identify conflicts. |
+| `preview_order` | Issue a short-lived confirmation for the current cart. |
+| `place_order` | Redeem an approved preview or request extra approval. |
+| `track_order` | Read an owned order or recover an uncertain placement. |
+| `cancel_order` | Cancel an owned order before preparation. |
 
 ## Run locally
 
-Use Python 3.12, recent Node with type stripping (tested on 26.13), npm and two independent direct TLS Neon projects for development and tests. Production only needs its own application database.
+From the repository root, use Python 3.12, Node.js 26 with npm, a direct Neon development database and a server-side Gemini key for model routes. Integration tests and evaluation need a separate Neon test project. Obtain the v1 ZIP privately from the organizer and place it at `data/raw/1797832421911-twiggy_genie_v1.zip`. Check its [expected SHA-256](deploy/RENDER.md#prepare-privately).
 
-1. Download the [organizer v1 archive](https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797832421911-twiggy_genie_v1.zip) to `data/raw/1797832421911-twiggy_genie_v1.zip` or set process variable `TWIGGY_DATASET_ZIP`. Check SHA-256 `c05d33d4d9099778d618b759b38c6c995690047e83b50cb12ba56ad35ce5c68f`. Keep IDs intact. The archive is provisioned separately because redistribution rights are unclear.
-2. From the repository root in PowerShell, create an environment. Copy the template only if no environment file exists.
+**Windows PowerShell**
 
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install -r backend/requirements-test.txt
 if (!(Test-Path .env)) { Copy-Item .env.example .env }
-npm --prefix frontend ci
 Get-FileHash data/raw/1797832421911-twiggy_genie_v1.zip -Algorithm SHA256
 ```
 
-3. Fill [the template fields](.env.example) privately. Use separate database URLs, independent migration identities, a server-only Gemini key and `GEMINI_MODEL=gemini-3.1-flash-lite`. Follow [migration checks](docs/MIGRATIONS.md) to provision revision 0004 on each approved empty project. Startup never migrates.
-4. Run `python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers`. In a second terminal run `npm --prefix frontend run dev`. Open Vite's displayed URL. Backend OpenAPI is at `http://127.0.0.1:8000/docs`.
+**Linux Bash**
 
-## Test access
-
-Create a fresh account with a unique email and password, Delhi, vegetarian preferences and a test address. Log out and log back in with those details. No shared password is needed. A saved address may include a delivery pin. Without one ETA uses city coordinates. Try “Add one D1702 to my cart”, “Make it two”, then review and confirm. Hard limits apply to explicit requests. The saved default budget is advisory.
-
-For an independent evaluator identity send an HTTP POST with `Content-Type: application/json` to `https://sindhu-twiggy-genie.onrender.com/api/eval/token`.
-
-```json
-{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+test -e .env || cp .env.example .env
+sha256sum data/raw/1797832421911-twiggy_genie_v1.zip
 ```
 
-Use the returned `token` as a bearer for each Streamable HTTP request to **/mcp**. Keep it private. Other diet values include jain, eggetarian and nonveg. Follow the [SDK and Inspector examples](docs/MCP_CONNECTION.md). Approve only a current preview. Above ₹2,000 collect a separate second approval.
+**Both platforms**
+
+```sh
+python -m pip install -r backend/requirements-test.txt
+npm --prefix frontend ci --include=dev
+```
+
+Edit the ignored root `.env` privately. [The template](.env.example) includes token lifetimes and loopback defaults.
+
+| Setting | Local value |
+| --- | --- |
+| `DATABASE_URL` | `<direct development URL>` |
+| `TEST_DATABASE_URL` | `<separate direct test URL>` for integration tests |
+| `APP_MIGRATION_IDENTITY`, `TEST_MIGRATION_IDENTITY` | Independently verified `<project>/<tenant>/<database>` for each migration target |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | `<server-only key>` and `gemini-3.1-flash-lite` |
+| `GENIE_MCP_URL` | `http://127.0.0.1:8000/mcp` |
+
+Use the [migration guide](docs/MIGRATIONS.md) to prepare revision `0004` before starting. Leave unused test variables unset. Never use production credentials for development or tests.
+
+```sh
+python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers
+```
+
+In a second terminal run `npm --prefix frontend run dev`. Open the URL printed by Vite. It proxies `/api` to port 8000. FastAPI serves interactive API documentation at `http://127.0.0.1:8000/docs`.
 
 ## Evaluation
 
-One pass per organizer ID in order with fresh isolated profiles, authenticated loopback HTTP, Gemini 3.1 Flash-Lite for model routes and persisted-state checks. These are local rubric scores on known examples. See [methodology](backend/evaluations/README.md) and [latest per-case results](docs/evaluation_8g_final.json).
+**40/40 sample cases passed** on 27 December 2026 IST using [backend 5e4e81a](https://github.com/Sindhu-Yesilanka/sindhu-twiggy-genie/commit/5e4e81ac2e95d23370694eb39226743d88dfbbe7). The [RC4 report](docs/evaluation_rc4.json) counts 23 model-assisted and 17 deterministic passes. The rubric accepts verified unavailability in six cases. Excluding that credit gives 34/40. These are known cases, not a hidden-test score.
 
-|Metric|[Baseline](docs/evaluation.json)|8B|[8G prior](docs/evaluation_8g.json)|8G final|
-|---|---:|---:|---:|---:|
-|Successful / attempted|25/40|40/40|40/40|38/40|
-|Terminal provider / completed task failures|9 / 6|0 / 0|0 / 0|0 / 1|
-|Cases with observed constraint violations|0|0|0|0|
-|Unavailable passes|5|6|6|6|
-|Simulated orders|1|5|5|3|
-|MCP calls / mean per attempt|43 / 1.075|75 / 1.875|83 / 2.075|68 / 1.700|
-|Mean latency including pacing|16.92 s|11.00 s|6.016 s|10.065 s|
-|Usage reports / model attempts|43/59|35/37|25/25|25/28|
-|Reported tokens|68,149|55,732|41,092|41,083|
-|Estimated USD for reported usage|0.018206|0.014863|0.01098175|0.010977|
+| Metric | RC4 | 26 December baseline |
+| --- | ---: | ---: |
+| Tasks passed | 40/40 | 38/40 (95%) |
+| Cases with observed constraint violations | 0 | 0 |
+| MCP calls per attempt | 2.075 | 1.70 |
+| Mean latency including pacing | 6.451 s | 10.065 s |
+| Median latency | 4.156 s | 4.571 s |
+| Estimated cost for reported usage | US$0.0105685 | US$0.010977 |
 
-**Final local run, 26 Dec 2026 at 08:37 UTC.** 39 completed, 38 successes (95% of 40). One additional incomplete service failure accounts for the second miss. ID 2 returned no matches for a light Jain lunch despite 114 eligible candidates under the rubric. ID 36 stopped on a service error after adding two portions and requesting preview. No approval or order was recorded for either. The error category does not establish a root cause.
+RC4 reported 39,449 tokens across 24 model attempts. For the historical run, usage was available for 25 of 28 model attempts. Actual charges are unknown. [Rubric and failure analysis](backend/evaluations/README.md) · [Historical full results](docs/evaluation_8g_final.json) · [Targeted checks](docs/evaluation_8h_targeted.json)
 
-20 cases used model routing alone, four mixed routes and 16 deterministic routes. Across 51 verified turns, 39 cases used MCP. IDs 1, 8 and 22 produced simulated orders for ₹272, ₹572 and ₹818. The other successes were 11 safe refusals, six clarifications, 12 recommendations and six verified unavailable results (5, 6, 15, 20, 29, 34). Removing unavailable credit leaves 32/40. Median latency was 4.571 s. IDs 3, 13 and 31 recovered from read timeouts. Estimates cover only 40,518 reported input and 565 output tokens. Usage for three attempts and actual charges are unknown. Concurrent regression traffic may affect timings.
-
-The prior 8G run started 25 Dec 2026 at 20:55 UTC. All 55 turns were verified. 19 cases used model routing alone, five mixed routes placed orders (1, 2, 8, 22, 36), and 16 used deterministic routing alone. 39 cases used MCP. ID 4 needed no tool. Six verified empty searches (5, 6, 15, 20, 29, 34) earn unavailable credit, leaving **34/40** without that credit. Eleven safe refusals, six clarifications and 12 recommendations complete the outcome breakdown. Median latency was 4.172 s. No provider errors were observed. Estimated cost applies USD 0.25 and 1.50 per million input and output tokens to 40,525 and 567 respectively. Actual charges are unknown.
-
-8B involved Gemini in 34 cases (29 model, five mixed), with six deterministic cases and two recovered provider errors. A separate [prompt trial](docs/prompt_trial.json) achieved 4/14 versus 5/14 baseline on matched IDs. More deterministic routing, provider variability and prior inspection limit comparisons. Missing usage and incomplete responses limit baseline conclusions. These runs cannot predict hidden scores or prove universal safety.
-
-### Targeted follow-up on 26 December 2026
-
-[Two targeted checks](docs/evaluation_8h_targeted.json) passed after routing changes. This leaves the latest full-run score at **38/40**. The generic Jain meal used deterministic search and produced one ₹483 order. The biryani request used Gemini and deterministic checkout, recovered from one read timeout and produced one ₹456 order for two portions. Each consumed one approval and cleared the cart. No observed violations across eight verified turns. Mean time 35.39 s, mean tool calls 10. Only one of two provider attempts reported usage (1,620 tokens, estimated USD 0.00043). The catalogue does not measure nutritional lightness.
-
-## Verification
-
-```powershell
+```sh
 python -m unittest discover -s backend/tests
 python -m unittest backend.evaluations.test_rubric
 npm --prefix frontend test
 npm --prefix frontend run build
-# Optional browser checks with installed Chrome
-npm install --prefix scratch playwright-core@1.66.1
-$env:NODE_PATH=(Resolve-Path scratch/node_modules).Path
-python -m unittest backend.tests.browser_cart
-# Choose one live run. Both consume Gemini quota.
-python -m backend.evaluations.review --ids 2 36
-# Full evaluation
-python -m backend.evaluations.review
 ```
 
-Ensure test DB settings are present or integration tests may skip. Browser tests use deterministic actions and a simulated provider outage separately from the live run. Keep raw runs private.
+Run backend commands in the activated environment. Check for skipped database tests. To reproduce all 40 cases, run `python -m backend.evaluations.review` with the isolated test database and Gemini quota. This makes live provider requests.
 
-The earlier 8G browser and Inspector checks passed three Chrome journeys and all eight tool calls locally. Mobile coverage focused on outage recovery and persistent cart edits.
+## Repository map
 
-## AI usage log
+| Directory | Responsibility |
+| --- | --- |
+| [backend/app](backend/app) | REST routes, agent, MCP, catalogue and commerce |
+| [backend/migrations](backend/migrations) | Schema revisions and target checks |
+| [backend/tests](backend/tests) · [backend/evaluations](backend/evaluations) | Regression tests and task scoring |
+| [frontend/src](frontend/src) | Chat, profile, cart, checkout and order history |
+| [deploy](deploy) · [docs](docs) | Hosting adapters, configuration and verification evidence |
 
-|Stage|Assistance and verification|
-|---|---|
-|Catalogue through checkout|Codex assisted with data validation, migrations, account isolation, cart and confirmation code. Reviewed through catalogue, database, replay and ownership tests.|
-|MCP and web agent|Codex assisted with SDK adapters, policy, React and browser tests. Gemini proposes language-driven actions. Inspector and scripted adversarial cases check the boundaries.|
-|Evaluation and release|Codex assisted with the local rubric, analysis, delivery estimates, cart synchronization, substitutions and regression documentation. The full-run table retains both unsuccessful attempts.|
-|Targeted corrections|Codex assisted with generic meal searches, preview handling, interrupted-response tests and release preparation.|
-|Production release|Codex assisted with admission limits, runtime role checks, regression tests, Render deployment, public smoke tests and documentation.|
+## Deployment and limits
 
-## Hosting
+[RC4](https://github.com/Sindhu-Yesilanka/sindhu-twiggy-genie/tree/twiggy-mandatory-rc.4) serves the frontend and API from [one Render Free service](deploy/RENDER.md). After 15 idle minutes, allow time to wake. Check [health](https://sindhu-twiggy-genie.onrender.com/health) and [readiness](https://sindhu-twiggy-genie.onrender.com/ready) before a session. Neither checks model quota.
 
-The [Render service](deploy/RENDER.md) serves the static build, API, chat and MCP on one HTTPS origin. It uses a dedicated Neon runtime role. Catalogue provisioning and migrations are separate from web startup. The [Caddy guide](deploy/README.md) covers an alternative VM setup. For retry and availability guidance see [operations](ARCHITECTURE.md#operations).
+Delivery times are estimates. Allergen checks use catalogue labels. The simulator cannot verify kitchen practices, nutritional claims or real traffic. [Verified features and test scope](docs/RELEASE.md) · [Scaling trade-offs](ARCHITECTURE.md#operations)
 
-## Three-line submission description
+## Authorship and AI assistance
 
-Twiggy Genie finds meals, manages carts and tracks simulated orders in six Indian cities.  
-React chat and external assistants share eight authenticated FastAPI MCP tools. Gemini interprets requests while PostgreSQL and application checks protect checkout.  
-Next I would improve meal preference matching and add better diagnostics for interrupted requests.
+**Sindhu Yesilanka** · India AI Open, Round 2 · AI Engineer track
+
+Codex assisted with implementation, debugging, tests, evaluation, release operations and documentation. Gemini is the runtime planner. The [AI usage log](docs/RELEASE.md#ai-usage-log) describes where assistance was used and how the work was checked.

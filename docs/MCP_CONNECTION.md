@@ -14,7 +14,7 @@ The combined application entry point is `backend.app.main:app`. Connect to **/mc
 
 Use an approved database at revision 0004. The application never migrates itself. Follow the [migration safeguards](MIGRATIONS.md) before using Alembic. Keep application and integration database credentials separate. Never swap environment values to test.
 
-For a future HTTPS deployment replace the example host with the actual public hostname. Keep only trusted origins. These environment values are JSON arrays.
+The Render factory supplies the deployed hostname and loopback port. For a separate self-hosted deployment replace the example host below with the actual hostname. The allowlists are JSON arrays.
 
 ```dotenv
 MCP_ALLOWED_HOSTS=["food.example.org","127.0.0.1:8000"]
@@ -32,7 +32,7 @@ For a provisioned local development instance, run the following from the reposit
 ## Connect a client
 
 1. Obtain a token from the same server through **POST /api/auth/login** or **POST /api/eval/token**. A valid evaluation example follows. Each successful evaluation request creates a fresh user. Keep the returned token in memory or your client's secure credential store.
-2. Choose Streamable HTTP and enter `https://food.example.org/mcp` on a configured deployment or `http://127.0.0.1:8000/mcp` for local development.
+2. Choose Streamable HTTP and enter `https://sindhu-twiggy-genie.onrender.com/mcp` for the live service or `http://127.0.0.1:8000/mcp` for local development.
 3. Set the client's Authorization header to `Bearer <token>` for **every** request including initialization and notifications. Use the exact token string without JSON quotation marks. Never put it in the URL, a model prompt, tool arguments, a command line or a checked-in file.
 4. Initialize and list tools. There are eight. Start with `search_restaurants` and `get_menu`. Keep the same token for subsequent turns. A 401 requires a valid current session. A 421 indicates a Host mismatch and a 403 can indicate an unapproved Origin.
 

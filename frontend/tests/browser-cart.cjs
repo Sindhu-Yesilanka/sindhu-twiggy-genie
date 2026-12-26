@@ -22,7 +22,7 @@ async function exercise(browser) {
   const password = crypto.randomUUID()
   const button = (name, page = p) => page.getByRole('button', { name, exact: true })
   const click = (name, page = p) => button(name, page).click()
-  const idle = (page = p) => page.waitForSelector('.top button:enabled')
+  const idle = (page = p) => page.waitForSelector('.top button:last-child:enabled')
   const field = (page, name, value) => page.locator('[name=' + name + ']').fill(value)
   async function login(page, signup = false) {
     await page.goto(url)
@@ -131,6 +131,8 @@ async function exercise(browser) {
   assert.match(await p.locator('dialog article').innerText(), /₹228/)
   console.log('PASS fresh checkout, one order INR 228, duplicate reply rejected')
   await click('Close')
+  // The preceding ten chat requests include two replay attempts.
+  await p.waitForTimeout(61000)
   await click('New chat')
   await p.locator('.cards article button').first().click()
   await p.locator('aside .line').waitFor()

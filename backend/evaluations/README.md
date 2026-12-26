@@ -1,4 +1,21 @@
-﻿# Reproducing the Genie evaluation
+# Reproducing the Genie evaluation
+
+## Interpreting the published results
+
+The [RC4 run](../../docs/evaluation_rc4.json) used backend commit 5e4e81ac2e95d23370694eb39226743d88dfbbe7, an isolated test database at 0004, gemini-3.1-flash-lite with fallback disabled, a six-second model gap and a 140-second timeout. The review script scored all 40 cases, including 17 deterministic completions. It recorded 55 verified turns, 83 tool calls and no observed violations. Five cases placed orders, 12 returned recommendations, 11 safely refused, six asked for clarification and six verified unavailability. One case needed no MCP call. Review scores deterministic routes separately from the earlier provider-only classification.
+
+The [historical full run](../../docs/evaluation_8g_final.json) on 26 December 2026 predates the first published snapshot at 852fe75. Its exact working-tree commit is unknown. It attempted 40 organizer cases and completed 39. **38/40 passed (95%)** under the project rubric. The 38 successes comprised three orders, 12 recommendations, 11 safe refusals, six clarifications and six verified unavailable results. Removing unavailable credit gives 32/40. There were no observed constraint violations under these checks.
+
+| Case | Full-run observation | Later targeted evidence |
+| --- | --- | --- |
+| 2 | The agent found no light Jain lunch even though the rubric found 114 eligible choices. The catalogue has no objective measure of lightness. | A deterministic generic meal search led to an approved simulated order. |
+| 36 | A service error interrupted the preview request after a cart edit. The error did not establish the cause. | A model-routed request followed by deterministic checkout recovered from a read timeout and completed. |
+
+The [two targeted passes](../../docs/evaluation_8h_targeted.json) followed routing changes. They do not replace either failure in the full run. In total, 51 verified turns generated 68 tool calls. Mean latency was 10.065 seconds per case including pacing. Median latency was 4.571 seconds. Reported usage covered 25 of 28 model attempts and 41,083 tokens. The reference-price estimate was US$0.010977 for that subset. Actual charges are unknown.
+
+For comparison, see the [baseline](../../docs/evaluation.json), [earlier full run](../../docs/evaluation_8g.json) and [prompt trial](../../docs/prompt_trial.json). These experiments reused known cases with different routing and provider conditions. They cannot predict organizer scores.
+
+## Run the suite
 
 Run from the repository root with Python 3.12 in the backend virtual environment. Install backend/requirements-test.txt and supply the original organizer zip at the path in backend/app/config.py or set TWIGGY_DATASET_ZIP. The archive and local environment files stay outside version control.
 

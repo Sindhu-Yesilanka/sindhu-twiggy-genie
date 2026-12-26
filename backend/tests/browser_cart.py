@@ -22,6 +22,9 @@ class BrowserCart(DatabaseCase):
     def test_delivery_constraints(self):
         self.exercise("browser-delivery.cjs")
 
+    def test_manual_discovery(self):
+        self.exercise("browser-discovery.cjs")
+
     def test_mobile_recovery(self):
         self.exercise("browser-cart.cjs", mobile=True)
 

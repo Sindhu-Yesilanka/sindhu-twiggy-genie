@@ -44,7 +44,8 @@ export interface Preview {
   stage: 'CONFIRM' | 'EXTRA_APPROVAL_REQUIRED'
   expires_at: string
 }
-interface Dish {
+export interface Dish {
+  jain_friendly: boolean
   spice_level: number
   id: string
   name: string
@@ -54,14 +55,27 @@ interface Dish {
   allergens: string[]
   prep_minutes: number
 }
+export interface Filters {
+  requested_diet?: string
+  extra_allergens?: string[]
+  max_total?: number
+  max_eta?: number
+  min_spice?: number
+  max_spice?: number
+  min_rating?: number
+  cuisine?: string
+  dish_category?: string
+}
+type Restaurant = { id: string; name: string; rating: number; cuisine: string }
 export interface Search {
+  filters?: Filters
   eta_source: string
   restaurants: {
-    restaurant: { id: string; name: string; rating: number; cuisine: string }
+    restaurant: Restaurant
     best_match: { dish: Dish; eta_minutes: number; quantity: number }
   }[]
 }
-export type Results = Search | { restaurant_id: string; dishes: Dish[]; eta_by_dish: Record<string, number>; eta_source: string }
+export type Results = Search | { filters?: Filters; restaurant: Restaurant; restaurant_id: string; dishes: Dish[]; eta_by_dish: Record<string, number>; eta_source: string }
 type Events = {
   conversation: { conversation_id: string }
   text: { delta: string }
@@ -180,7 +194,16 @@ export function client(token: string, expired: () => void) {
         ? json<Cart>('cart/items/' + id + '?expected_version=' + version, 'DELETE')
         : json<Cart>('cart/items/' + id + (conversation ? '?conversation_id=' + encodeURIComponent(conversation) : ''),
                      'PATCH', { quantity, expected_version: version }),
-    suggestions: () => json<Search>('cart/suggestions'),
+    discover: (conversation?: string, restaurant?: string) => {
+      const query = new URLSearchParams()
+      if (conversation) query.set('conversation_id', conversation)
+      if (restaurant) query.set('restaurant_id', restaurant)
+      return json<Results>('cart/discover?' + query)
+    },
+    facts: () => json<Record<string, Dish>>('cart/facts'),
+    add: (dish_id: string, expected_version: number, conversation?: string) =>
+      json<Cart>('cart/items' + (conversation ? '?conversation_id=' + encodeURIComponent(conversation) : ''),
+        'POST', { dish_id, expected_version }),
     orders: (offset = 0) => json<Order[]>('orders?limit=20&offset=' + offset),
     track: (id: string) => json<Order>('orders/' + id),
     cancel: (id: string) => json<Order>('orders/' + id + '/cancel', 'POST'),
