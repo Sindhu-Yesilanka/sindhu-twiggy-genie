@@ -115,6 +115,31 @@ class DeliveryFlow(ChatCase):
         self.http.patch("/api/profile", headers=self.auth, json={
             "address": f"Fixture {rid} [geo:{r['lat']},{r['lng']}]"}).raise_for_status()
 
+    def test_manual_discovery_respects_dialogue(self):
+        path = "/api/cart/discover"
+        self.assertEqual(self.http.get(path).status_code, 401)
+        turn = self.send("Find vegetarian meals under 500 without peanuts")
+        self.assertEqual(turn["results"][0]["filters"]["max_total"], 499)
+        self.assertNotRegex(turn["text"][0]["delta"], r"\b[DR]\d{3,4}\b")
+        params = {"conversation_id": self.cid}
+        self.assertEqual(self.http.get(path, headers=self.issue(), params=params).status_code, 404)
+        matches = self.http.get(path, headers=self.auth, params=params).json()["restaurants"]
+        params["restaurant_id"] = matches[0]["restaurant"]["id"]
+        menu = self.http.get(path, headers=self.auth, params=params).json()
+        self.assertTrue(menu["dishes"])
+        for dish in menu["dishes"]:
+            self.assertLess(dish["price"], 500)
+            self.assertNotIn("peanut", dish["allergens"])
+            self.assertEqual(dish["veg_type"], "veg")
+        dish = menu["dishes"][0]
+        params.pop("restaurant_id")
+        def add(n):
+            return self.http.post("/api/cart/items", headers=self.auth, params=params,
+                                  json={"dish_id": dish["id"], "quantity": n})
+        self.assertEqual(add(500).status_code, 409)
+        self.assertEqual(add(1).json()["max_total"], 499)
+        self.assertEqual(self.http.get("/api/cart/facts", headers=self.auth).json()[dish["id"]], dish)
+
     def test_location_and_stale_approval(self):
         self.pin("R001")
         bad = self.http.patch("/api/profile", headers=self.auth, json={"address": "X [geo:91,0]"})
@@ -135,7 +160,8 @@ class DeliveryFlow(ChatCase):
         self.pin("R001")
         initial = self.send("Add two D0001")["cart"][-1]
         suggestion = self.send("Find a cheaper alternative")
-        self.assertIn("Swap D0001", suggestion["text"][0]["delta"])
+        self.assertIn("unchanged", suggestion["text"][0]["delta"])
+        self.assertNotIn("D0001", suggestion["text"][0]["delta"])
         self.assertEqual(self.send("View cart")["cart"][-1], initial)
         swap = self.send("Make it less spicy and ensure it arrives within 25 minutes")["cart"][-1]
         self.assertEqual(swap["items"][0]["quantity"], 2)
@@ -151,7 +177,8 @@ class DeliveryFlow(ChatCase):
         self.send("Change my budget to ₹650")
         initial = self.send("Add D0005")["cart"][-1]
         faster = self.send("Find something that arrives faster")
-        self.assertIn("Swap D0005", faster["text"][0]["delta"])
+        self.assertIn("unchanged", faster["text"][0]["delta"])
+        self.assertNotIn("D0005", faster["text"][0]["delta"])
         for request in ("Find a similar dish within my remaining budget",
                         "Add another item without exceeding my budget"):
             options = self.send(request)["results"][0]["dishes"]

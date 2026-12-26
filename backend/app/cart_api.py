@@ -10,7 +10,7 @@ from .cart_schemas import AddItem, CartView, ChangeQuantity, DishId
 from .commerce import CartError, CartService, narrow_diet
 from .database import transaction
 from .models import Conversation
-from .mcp_tools import Search, browse
+from .mcp_tools import Menu, Search, browse
 from .schemas import RestaurantSearchResponse
 
 router = APIRouter(prefix="/api/cart", route_class=AccountRoute)
@@ -41,28 +41,62 @@ def suggestions(request: Request) -> RestaurantSearchResponse:
         return browse(cart, Search(limit=4))
 
 
-@router.post("/items")
-def add(request: Request, body: AddItem) -> CartView:
+def apply_context(cart, body, conversation_id):
+    if conversation_id:
+        # UI steppers can follow a search that tightened limits after the last add.
+        row = cart.session.scalar(sa.select(Conversation).filter_by(
+            id=conversation_id, user_id=cart.cart.user_id).with_for_update())
+        if row is None:
+            raise HTTPException(404, "Conversation not found")
+        limits = row.context.get("limits", {})
+        for key in ("max_total", "max_eta"):
+            if key in limits:
+                value = getattr(body, key)
+                setattr(body, key, limits[key] if value is None else min(value, limits[key]))
+        body.extra_allergens = sorted(set(body.extra_allergens).union(limits.get("extra_allergens", [])))
+        body.requested_diet = narrow_diet(body.requested_diet, limits.get("requested_diet"))
+
+
+@router.get("/discover")
+def discover(request: Request, conversation_id: UUID | None = None,
+             restaurant_id: str | None = Query(None, pattern=r"^R[0-9]{3}$")):
     with owned_cart(request) as cart:
+        query = ChangeQuantity(quantity=1)
+        apply_context(cart, query, conversation_id)
+        filters = query.model_dump(exclude={"quantity", "expected_version"})
+        if restaurant_id:
+            try:
+                restaurant = cart.catalog.restaurant(restaurant_id)
+            except ValueError:
+                raise HTTPException(404, "Unknown restaurant") from None
+            if restaurant["city"] != cart.profile.city:
+                raise HTTPException(404, "Outside delivery area")
+            result = browse(cart, Menu(restaurant_id=restaurant_id, **filters)).model_dump()
+            result["restaurant"] = restaurant
+        else:
+            search = Search(limit=100, allergens=filters.pop("extra_allergens"), **filters)
+            result = browse(cart, search).model_dump()
+        return dict(result, filters=query.model_dump(exclude={"quantity", "expected_version"}))
+
+
+@router.get("/facts")
+def facts(request: Request):
+    with owned_cart(request) as cart:
+        return {line.dish_id: cart.catalog.dish(line.dish_id)
+                for line in cart.view().items if line.name is not None}
+
+
+@router.post("/items")
+def add(request: Request, body: AddItem, conversation_id: UUID | None = None) -> CartView:
+    with owned_cart(request) as cart:
+        apply_context(cart, body, conversation_id)
         return cart.add(body)
 
 
 @router.patch("/items/{dish_id}")
 def change(request: Request, dish_id: DishId, body: ChangeQuantity, conversation_id: UUID | None = None) -> CartView:
     with owned_cart(request) as cart:
-        if conversation_id:
-            # UI steppers can follow a search that tightened limits after the last add.
-            row = cart.session.scalar(sa.select(Conversation).filter_by(
-                id=conversation_id, user_id=cart.cart.user_id).with_for_update())
-            if row is None:
-                raise HTTPException(404, "Conversation not found")
-            limits = row.context.get("limits", {})
-            for key in ("max_total", "max_eta"):
-                if key in limits:
-                    value = getattr(body, key)
-                    setattr(body, key, limits[key] if value is None else min(value, limits[key]))
-            body.extra_allergens = sorted(set(body.extra_allergens).union(limits.get("extra_allergens", [])))
-            body.requested_diet = narrow_diet(body.requested_diet, limits.get("requested_diet"))
+        apply_context(cart, body, conversation_id)
         return cart.change(dish_id, body)
 
 

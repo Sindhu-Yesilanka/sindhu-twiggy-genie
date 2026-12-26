@@ -36,7 +36,7 @@ def model_cart(cart):
 
 
 def summary(cart):
-    lines = ", ".join(f"{i['quantity']} × {i['name']} ({i['dish_id']})" for i in cart["items"])
+    lines = ", ".join(f"{i['quantity']} × {i['name']}" for i in cart["items"])
     if not lines:
         return "Your cart is empty."
     if cart["blocked"]:
@@ -56,6 +56,15 @@ class Agent:
         self.catalog = catalog
         self.state = turn.context
         self.limits = self.state.setdefault("limits", {})
+
+    def results(self, data, args):
+        # Enrich only the browser event. Keep the MCP output schema intact.
+        filters = {k: args[k] for k in ("min_spice", "max_spice", "min_rating", "cuisine",
+                                        "dish_category") if args.get(k) is not None}
+        event = dict(data, filters={**self.limits, **filters})
+        if self.catalog and "restaurant_id" in data:
+            event["restaurant"] = self.catalog.restaurant(data["restaurant_id"])
+        self.emit("results", event)
 
     def say(self, text):
         for line in text.splitlines(keepends=True):
@@ -220,12 +229,12 @@ class Agent:
         if not selection:
             return self.say("No other dish at this restaurant meets those requirements. Your cart is unchanged.")
         dish, total, eta = selection
-        label = (f"{old['name']} ({old['dish_id']}) → {dish['name']} ({dish['id']}). "
+        label = (f"{old['name']} → {dish['name']}. "
                  f"Spice {old['spice_level']}/5 → {dish['spice_level']}/5. "
                  f"₹{old['unit_price']} → ₹{dish['price']} each.")
         if not edit:
             return self.say(f"{label} Estimated cart total ₹{total}, {eta} minutes. "
-                            f"To change it, say “Swap {old['dish_id']} for {old['quantity']} of {dish['id']}”.")
+                            "Your cart is unchanged. Ask me to swap for a matching alternative.")
         # The complete proposal is revalidated under the profile lock in CartService.
         result = await self.tool("add_to_cart", dict(
             self.limits, action="replace", replace_dish_id=old["dish_id"], dish_id=dish["id"],
@@ -288,7 +297,7 @@ class Agent:
                 return self.say("No additional dish fits the remaining budget. Your cart is unchanged.")
             self.state["choices"] = options
             times = {d["id"]: menu["eta_by_dish"][d["id"]] for d in options}
-            self.emit("results", dict(menu, dishes=options, count=len(options), eta_by_dish=times))
+            self.results(dict(menu, dishes=options, count=len(options), eta_by_dish=times), {})
             return self.say(f"₹{cap - cart['total']} remains. Which dish should I add?")
         if compare:
             return await self.substitute(text, *compare)
@@ -358,7 +367,8 @@ class Agent:
             if name == "search_restaurants" and not data["count"] and self.catalog:
                 alternate = alternate_search(args, self.catalog.dish_names)
                 if alternate:
-                    data = await self.tool(name, alternate)
+                    args = alternate
+                    data = await self.tool(name, args)
             if name in {"track_order", "cancel_order"}:
                 return self.say(f"Simulated order {data['order_id']} is {data['status']}.")
             if name in {"add_to_cart", "view_cart"}:
@@ -370,11 +380,15 @@ class Agent:
                 dishes = data.get("dishes", [m["best_match"]["dish"] for m in data.get("restaurants", [])])
                 choices = [{k: d[k] for k in ("id", "restaurant_id", "name", "price")} for d in dishes]
                 self.state["choices"] = choices
-                self.emit("results", data)
+                self.results(data, args)
                 if not choices:
                     return self.say("No matches meet these requirements. Which preference should we revisit?")
                 qty = args.get("quantity", 1)
-                self.say("".join(f"{d['name']} ({d['id']}) — ₹{d['price'] * qty} for {qty}\n" for d in choices[:5]))
+                lead = choices[0]
+                portion = f" for {qty}" if qty > 1 else ""
+                self.say(f"{lead['name']} fits your search at ₹{lead['price'] * qty}{portion}. "
+                         "You can add it or explore another option." if len(choices) > 1 else
+                         f"I found one match, {lead['name']} at ₹{lead['price'] * qty}{portion}.")
                 observation = {"choices": choices}
                 if direct:
                     return
