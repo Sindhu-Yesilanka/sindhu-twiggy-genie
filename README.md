@@ -54,14 +54,18 @@ React · TypeScript · Python · FastAPI · Gemini · MCP · Neon PostgreSQL · 
 
 India AI Open Round 2 weights the project and AI technical walkthrough equally at 50% each. Core and bonus points together are capped at 100. **Marks below are available maxima, not awarded scores.** The organizer’s 15 hidden ordering tasks include allergen, budget and injected-text traps. Their results are unknown.
 
-✅ Implemented and verified · ⚠️ Implemented with verification limitations · ❌ Not implemented
+Status describes feature coverage. See [Evaluation](#evaluation) for test results.
+
+- ✅ **Implemented** — required functionality exists.
+- ⚠️ **Partially implemented** — some required functionality is missing.
+- ❌ **Not implemented** — functionality is absent.
 
 | Category | Maximum | Status | Implementation and evidence |
 |---|---:|:---:|---|
-| M1 · Authentication and data model | 10 | ⚠️ | Registration, login, address, diet, allergens and default budget. [Account isolation](backend/app/accounts.py) covers persistent carts and orders. One evaluator token request returned 503. |
+| M1 · Authentication and data model | 10 | ✅ | [Registration and login](backend/app/accounts.py), address, diet, allergens and default budget. [Persistent carts and orders](ARCHITECTURE.md#persistence-model) belong to individual accounts. |
 | M2 · Commerce API | 15 | ✅ | [Organizer catalogue](backend/app/catalog.py), filtered search, menus, cart edits and [simulated checkout](backend/app/commerce.py). ETA combines preparation and distance-based travel. Closed restaurants cannot take orders. Tracking and cancellation follow the lifecycle below. |
 | M3 · MCP server | 20 | ✅ | [Eight typed input and output contracts](docs/mcp-tools.json), remote bearer authentication, evaluator tokens, confirmation-protected placement and Inspector discovery. |
-| M4 · Genie agent quality | 20 | ⚠️ | [Shared MCP tools](backend/app/genie.py), natural-language discovery, contextual edits, substitutions, clarification, live cart, preview and explicit approval. See [regression limits](#evaluation). |
+| M4 · Genie agent quality | 20 | ✅ | [Shared MCP tools](backend/app/genie.py), natural-language discovery, contextual selection, quantity changes, substitutions, clarification, live cart, [checkout preview and explicit approval](ARCHITECTURE.md#checkout-and-confirmation). |
 | M5 · Backend guardrails | 15 | ✅ | [Server checks](#security-and-guardrails) enforce ownership, diet, allergens, limits and one-use approvals. Untrusted descriptions are excluded from planning. |
 | M6 · Evaluations | 10 | ✅ | [Reproducible runner](backend/evaluations/review.py) scores all 40 sample intents and records calls, latency, usage and violations. |
 | Engineering and deployment | 10 | ✅ | [Public source](https://github.com/Sindhu-Yesilanka/sindhu-twiggy-genie), [deployment](deploy/RENDER.md), README, [design](ARCHITECTURE.md), [configuration](.env.example), [tests](backend/tests) and [AI disclosure](#authorship-and-ai-assistance). |
@@ -97,7 +101,7 @@ The simulator advances through `PLACED → ACCEPTED → PREPARING → OUT_FOR_DE
 
 The local rubric checks the requested outcome, including justified refusals, clarifications and verified absence of eligible food. Five cases placed simulated orders. Latency covers whole tasks across 55 verified turns. All 24 model attempts reported usage. Actual billing is unknown.
 
-**Regression limits.** Across multiple runs, 165 distinct backend tests passed at least once. The final targeted 54-test run recorded **four errors and two failures** across four tests. Two cleanup operations lost database connectivity, two responses lacked expected search or cart events, and token issuance and cancellation returned HTTP 503. The missing events remain unexplained. The six reported conversational cases passed in the deployed RC7 browser replay.
+**Regression limits.** Across multiple runs, 165 distinct backend tests passed at least once. The final targeted 54-test run recorded **four errors and two failures** across four tests. Two cleanup operations lost database connectivity and two responses lacked expected search or cart events. The two failed assertions received HTTP 503 instead of 200 during evaluator token issuance and order cancellation. The missing events remain unexplained. The six reported conversational cases passed in the deployed RC7 browser replay.
 
 ## Connect an assistant
 
@@ -264,7 +268,9 @@ python -m backend.evaluations.review
 | [frontend/src](frontend/src) | Chat, profile, cart, checkout and order history |
 | [deploy](deploy) · [docs](docs) | Hosting adapters, configuration and verification evidence |
 
-## Deployment and limits
+## Known limitations
+
+- Backend regression verification remains incomplete. The [targeted run](#evaluation) recorded intermittent HTTP 503 responses from `POST /api/eval/token` and order cancellation, database connection errors and missing response events.
 
 - Render Free can take time to wake after idle periods. [Health](https://sindhu-twiggy-genie.onrender.com/health) and [readiness](https://sindhu-twiggy-genie.onrender.com/ready) do not measure Gemini availability or quota.
 - Hinglish coverage varies by spelling and phrase. Telugu is unsupported. Meal timing is heuristic, and catalogue allergen labels cannot rule out cross-contact.
