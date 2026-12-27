@@ -11,6 +11,7 @@ from fastapi import HTTPException
 import sqlalchemy as sa
 
 from .accounts import identity, services
+from .commerce import CartError, CartService
 from .database import transaction
 from .models import Conversation, UserProfile
 
@@ -61,6 +62,22 @@ def claim(request, conversation_id):
         row.lease_until = now + timedelta(seconds=150)
         return Turn(row.id, owner, row.lease, token, row.context, pending, row.metrics,
                     session.get(UserProfile, owner).city)
+
+
+def update_budget(state, turn, expected, value):
+    """Commit the locked cart and conversation together, even if streaming is interrupted."""
+    with transaction(state.engine) as session:
+        if state.auth.authenticate(session, turn.token) != turn.owner:
+            raise HTTPException(401, "Invalid session")
+        cart = CartService(session, state.catalog, turn.owner)
+        row = session.scalar(sa.select(Conversation).filter_by(
+            id=turn.id, user_id=turn.owner, lease=turn.lease).with_for_update())
+        if row is None:
+            raise CartError("stale_version")
+        view = cart.set_order_budget(value, expected).model_dump(mode="json")
+        row.context = {**turn.context, "cart": view,
+                       "limits": {**turn.context["limits"], "max_total": value}}
+    return view
 
 
 def save(engine, turn, metrics):

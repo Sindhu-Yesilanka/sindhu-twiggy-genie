@@ -9,10 +9,11 @@ from uuid import uuid4
 from jsonschema import Draft202012Validator
 
 from . import hinglish
+from .commerce import CartError
 from .location import LocationError, check_destination
 from .genie_model import QUESTIONS
 from .genie_policy import (
-    Clarify, alternate_search, constrained, correct_cap, explicit_action, extract, merge,
+    Clarify, alternate_search, budget_command, constrained, correct_cap, explicit_action, extract, merge,
     protect, search_args, simple_search,
 )
 from .substitutions import choose, comparison, target_line
@@ -33,6 +34,23 @@ LABELS = {
 }
 
 
+def cart_problem(reasons):
+    if any(code.startswith("allergen:") for code in reasons):
+        return "That dish conflicts with an excluded allergen. Choose another dish."
+    explanations = {
+        "diet_violation": "This dish conflicts with your diet. Choose an eligible dish.",
+        "eta_exceeded": "This cart exceeds the delivery time limit. Choose a faster dish.",
+        "mixed_restaurants": "Choose from the same restaurant or remove the current items first.",
+        "outside_city": "Check your delivery city in Profile or remove the incompatible items.",
+        "restaurant_closed": "That restaurant is closed. Choose an open restaurant.",
+        "stale_version": "Your cart changed. Review it before trying again.",
+        "invalid_quantity": "Choose a valid whole-number quantity.",
+        "target_already_in_cart": "That dish is already in your cart. Change its quantity instead.",
+    }
+    return next((explanations[r] for r in reasons if r in explanations),
+                "I couldn't change the cart. Check the current items and choose again.")
+
+
 def model_cart(cart):
     return {key: cart[key] for key in ("items", "restaurant_id", "total", "eta_minutes", "blocked")}
 
@@ -48,7 +66,7 @@ def summary(cart):
 
 
 class Agent:
-    def __init__(self, turn, client, settings, model_factory, emit, metrics, catalog=None):
+    def __init__(self, turn, client, settings, model_factory, emit, metrics, catalog=None, *, set_budget=None):
         self.turn = turn
         self.client = client
         self.settings = settings
@@ -56,6 +74,8 @@ class Agent:
         self.emit = emit
         self.metrics = metrics
         self.catalog = catalog
+        self.set_budget = set_budget
+        self.hindi = False
         self.state = turn.context
         self.limits = self.state.setdefault("limits", {})
 
@@ -111,6 +131,12 @@ class Agent:
                 raise Clarify("Your cart changed. Which item would you like to edit now?")
             if name == "place_order":
                 raise Clarify("That approval is no longer valid. Please request a fresh preview.")
+            if name == "add_to_cart" and code == "cart_conflict":
+                reasons = data["conflicts"]
+                if "budget_exceeded" in reasons:
+                    prefix = "Budget se zyada hai. " if self.hindi else "Over budget. "
+                    raise Clarify(prefix + data["message"] + " Your cart is unchanged.")
+                raise Clarify(cart_problem(reasons))
             raise Clarify("I couldn't complete that request. Which item or restriction should we review?")
         if name in {"view_cart", "add_to_cart"}:
             self.state["cart"] = data
@@ -211,7 +237,7 @@ class Agent:
         if action in {"add", "replace"} and len(choices) > 1 and key not in text.upper():
             matches = [i for i in choices if i["name"].lower() in text.lower()]
             if len(matches) != 1 or matches[0]["id"] != key:
-                raise Clarify("Which dish ID should I use?")
+                raise Clarify("Which dish should I add? Choose a result or tell me its name.")
         args["expected_version"] = self.state["cart"]["version"]
 
     async def refresh_edit(self, text):
@@ -256,6 +282,36 @@ class Agent:
             return self.say(f"Order {order['order_id']} is {order['status']}. I didn't retry the change.")
         self.say("I refreshed your cart without repeating the change. Check your cart and order history.")
 
+    async def change_budget(self, message, command):
+        verb, value, bare, hindi = command
+        cart = await self.tool("view_cart", {})
+        caps = [v for v in (cart["max_total"], self.limits.get("max_total")) if v is not None]
+        if bare and (not caps or cart["max_eta"] is not None or "max_eta" in self.limits):
+            raise Clarify("Do you mean the order budget in rupees or the delivery time in minutes?")
+        if message.cart_version is not None and message.cart_version != cart["version"]:
+            raise Clarify("Your cart changed. Check the updated cart before setting a budget.")
+        if caps and ((verb in {"increase", "raise"} and value < min(caps)) or
+                     (verb in {"lower", "reduce", "decrease"} and value > min(caps))):
+            raise Clarify(f"The current limit is ₹{min(caps)}. What budget should I set?")
+        if message.constraints.max_total is not None and value > message.constraints.max_total:
+            raise Clarify("That exceeds the supplied spending limit. Which budget should I use?")
+        if cart["items"]:
+            if not self.set_budget:
+                raise Clarify("I can't update this cart. Review its limit before changing quantities.")
+            try:
+                cart = await self.set_budget(cart["version"], value)
+            except CartError as exc:
+                if "budget_exceeded" in exc.reasons:
+                    raise Clarify(f"Your cart totals ₹{exc.proposal.total}, above ₹{value}. "
+                                  "Reduce quantities first. The limit is unchanged.") from None
+                raise Clarify(cart_problem(exc.reasons)) from None
+            self.state["cart"] = cart
+            self.emit("cart", cart)
+        self.limits["max_total"] = value
+        if hindi:
+            return self.say(f"Is order ka budget ₹{value} hai. Profile nahi badli.")
+        return self.say(f"Order budget set to ₹{value}. Your saved budget is unchanged.")
+
     async def run(self, message):
         pending, self.turn.pending = self.turn.pending, None
         text = message.message
@@ -267,7 +323,14 @@ class Agent:
                 check_destination(self.catalog, self.turn.city, text)
             except LocationError as exc:
                 return self.say(str(exc))
-        hindi = bool(hinglish.MARKER.search(text))
+        command = budget_command(text)
+        if command:
+            if message.reply_to and (not pending or str(message.reply_to) != pending["reply"]):
+                raise Clarify("That preview is no longer active. Please check the current cart.")
+            if message.constraints.model_fields_set - {"max_total"}:
+                raise Clarify("Please send the order budget separately from other restrictions.")
+            return await self.change_budget(message, command)
+        hindi = self.hindi = bool(hinglish.MARKER.search(text))
         text, routed = hinglish.route(text, self.state)
         if hindi:
             message = message.model_copy(update={"message": text})
@@ -321,7 +384,8 @@ class Agent:
             direct = routed or explicit_action(text, self.state, allow_explicit_id=True)
             if direct and direct[0] == "preview_order":
                 return await self.preview()
-            if not direct and simple_search(text):
+            cities = self.catalog.cities | set(self.catalog.city_aliases) if self.catalog else ()
+            if not direct and simple_search(text, cities):
                 if re.search(r"\blight\b", text, re.I):
                     self.say("The menu has no nutrition data. I can check your other requirements, but can't verify lightness.\n")
                 direct = ("search_restaurants", {})

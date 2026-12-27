@@ -1,4 +1,4 @@
-# Single-host deployment checklist
+# Single-host deployment
 
 **Status** — planned, no public URL yet. Use an existing always-on Linux VM if available. Otherwise a [DigitalOcean CPU Droplet](https://docs.digitalocean.com/products/droplets/details/pricing/) running Ubuntu 24.04 with 2 GB RAM is a paid option requiring prior approval. Build React locally. Serve the static build and proxy a single loopback Uvicorn process through Caddy on one hostname. Keep PostgreSQL on Neon. This avoids cross-origin credentials and a second public service. One VM is a single point of failure.
 

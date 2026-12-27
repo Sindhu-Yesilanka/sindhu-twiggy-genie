@@ -94,6 +94,12 @@ export type ChatEvent = { [K in keyof Events]: { type: K; data: Events[K] } }[ke
 export const readable = (s: string) => s.replaceAll('_', ' ').toLowerCase()
 export function recovery(code: string) {
   switch (code) {
+    case 'budget_exceeded':
+      return 'Over budget. Reduce the quantity or ask Genie to set a new order budget.'
+    case 'eta_exceeded':
+      return 'Choose a dish within your delivery time limit.'
+    case 'mixed_restaurants':
+      return 'Choose from the same restaurant or remove the current items first.'
     case 'stale_version':
     case 'item_not_found':
       return 'Your cart changed elsewhere. Check the latest quantities before editing again.'

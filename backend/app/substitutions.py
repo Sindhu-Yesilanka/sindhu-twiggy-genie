@@ -49,7 +49,7 @@ def target_line(text, cart):
         matches = items if name in {"", "it", "this", "that", "dish", "item", "this dish", "this item"} else [
             i for i in items if name in (i["name"] or "").lower()]
     if len(matches) != 1:
-        raise Clarify("Which cart dish ID should I compare?")
+        raise Clarify("Which cart item should I compare? Tell me its name.")
     return matches[0]
 
 

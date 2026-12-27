@@ -12,7 +12,7 @@ from mcp.client.streamable_http import streamable_http_client
 from starlette.concurrency import run_in_threadpool
 
 from .accounts import AccountRoute
-from .chat_state import claim, save
+from .chat_state import claim, save, update_budget
 from .genie import Agent
 from .genie_model import Gemini, GenieSettings
 from .genie_policy import Clarify, Message
@@ -39,7 +39,11 @@ async def stream(state, turn, body):
                     async with streamable_http_client(settings.genie_mcp_url, http_client=http) as streams:
                         async with ClientSession(*streams[:2], read_timeout_seconds=timedelta(seconds=30)) as client:
                             await client.initialize()
-                            agent = Agent(turn, client, settings, state.genie_model, emit, metrics, state.catalog)
+                            async def set_budget(expected, value):
+                                return await run_in_threadpool(update_budget, state, turn, expected, value)
+
+                            agent = Agent(turn, client, settings, state.genie_model, emit, metrics,
+                                          state.catalog, set_budget=set_budget)
                             try:
                                 await agent.run(body)
                             except Clarify as exc:

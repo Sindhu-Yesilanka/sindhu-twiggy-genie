@@ -2,7 +2,9 @@
 
 ## Final acceptance run
 
-[Final sample report](../../docs/evaluation_rc6.json) • UTC run 20261227T070943Z, Git tree `be777a0766b9a84f4cec8dac72b5dc65f488286b`. This is a source tree identifier, not a commit. Only tests and documentation changed after this snapshot. The isolated runner below used the original 40 cases and fixed comparison inputs. Inspect comparisons.full.after and the individual execution fields. All 24 model attempts ended with status ok. The [independent check](../../docs/INDEPENDENT.md) uses a separate rubric.
+[RC7 sample report](../../docs/evaluation_rc7.json) • [Source identifiers and results](../../docs/RELEASE.md#rc7-conversational-corrections)
+
+[RC6 sample report](../../docs/evaluation_rc6.json) • UTC run 20261227T070943Z, Git tree `be777a0766b9a84f4cec8dac72b5dc65f488286b`. This is a source tree identifier, not a commit. Only tests and documentation changed between this snapshot and the RC6 release. The isolated runner below used the original 40 cases and fixed comparison inputs. Inspect comparisons.full.after and the individual execution fields. All 24 model attempts ended with status ok. The [independent check](../../docs/INDEPENDENT.md) uses a separate rubric.
 
 ## Interpreting the published results
 

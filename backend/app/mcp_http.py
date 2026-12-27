@@ -107,7 +107,11 @@ def invoke(request, name, arguments):
     try:
         result = execute(request, name, arguments)
     except CartError as exc:
-        result = Failure(error="cart_conflict", message="Check the cart and restrictions.", conflicts=exc.reasons)
+        message = "Check the cart and restrictions."
+        if "budget_exceeded" in exc.reasons and exc.proposal is not None:
+            message = (f"₹{exc.proposal.total} > ₹{exc.proposal.max_total}. "
+                       "Reduce the quantity or set a higher order budget.")
+        result = Failure(error="cart_conflict", message=message, conflicts=exc.reasons)
     except OrderError as exc:
         result = Failure(error=str(exc), message="Check the order or request a fresh eligible preview.")
     except HTTPException as exc:

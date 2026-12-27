@@ -17,10 +17,22 @@ COMMANDS = {
     "haan order confirm karo": "confirm", "order confirm karo": "confirm",
     "nahi order mat karo": "no", "order mat karo": "no", "nahi": "no",
 }
-ORDINAL = {"pehla": 0, "pehli": 0, "dusra": 1, "doosra": 1, "teesra": 2}
+ORDINAL = {"pehla": 0, "pehli": 0, "dusra": 1, "doosra": 1, "teesra": 2,
+           "first": 0, "second": 1, "third": 2}
 
 
 def route(text, state):
+    request = " ".join(text.lower().split()).rstrip(".!")
+    english = re.fullmatch(r"(?:please )?(?:add |put )?(?:the )?(first|second|third)"
+                           r"(?: one| option| dish| item)?(?: (?:in|to) (?:my |the )?cart)?(?: please)?", request)
+    if english:
+        choices = state.get("choices", [])
+        index = ORDINAL[english[1]]
+        if index >= len(choices):
+            raise Clarify("Which option from the latest results should I add?")
+        if not re.match(r"(?:please )?(add|put) ", request):
+            raise Clarify(f"Would you like to add {choices[index]['name']}? Say “add the {english[1]} one”.")
+        return "add " + choices[index]["id"], None
     if not MARKER.search(text):
         return text, None
     text = re.sub(r"(?<=\d),(?=\d{3}\b)", "", text)
@@ -40,8 +52,9 @@ def route(text, state):
     change = re.fullmatch(r"isko (ek|do|teen|[1-9]) kar do", cmd)
     if change:
         return "make it " + {"ek": "1", "do": "2", "teen": "3"}.get(change[1], change[1]), None
-    pick = re.fullmatch(r"(pehla|pehli|dusra|doosra|teesra|isko)(?: wala| dish| restaurant)? "
-                        r"(add karo|add kar do|ka menu dikhao|menu dikhao)", cmd)
+    pick = re.fullmatch(r"(pehla|pehli|dusra|doosra|teesra|isko)(?: waala| wala| dish| restaurant)? "
+                        r"(?:cart (?:mein|me) )?(add karo|add kar do|ka menu dikhao|menu dikhao)",
+                        cmd.removeprefix("bhai "))
     if pick:
         choices = state.get("choices", [])
         index = ORDINAL.get(pick[1], 0)
@@ -51,6 +64,8 @@ def route(text, state):
         if "menu" in pick[2]:
             return "show menu", ("get_menu", {"restaurant_id": dish["restaurant_id"]})
         return "add " + dish["id"], None
+    if re.fullmatch(r"(?:pehla|pehli|dusra|doosra|teesra)(?: waala| wala)?", query):
+        raise Clarify("Kaunsa option add karna hai? Jaise “pehla wala add karo”.")
     if re.fullmatch(r"(?:mujhe )?paneer ki jagah kuch aur dikhao", query):
         return ALTERNATIVE, ("search_restaurants", {"limit": 8})
     if re.search(r"\b(?:and|aur|or|ya)\b.*\b(?:nahi|nahin|nhi|allergy|bina)\b", query):

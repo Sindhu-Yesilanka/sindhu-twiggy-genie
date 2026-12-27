@@ -78,3 +78,9 @@ test('lost cancellation response makes one request only', async (t) => {
   await assert.rejects(client('session', () => {}).cancel('order'))
   assert.equal(fetch.mock.callCount(), 1)
 })
+
+test('cart errors give actionable guidance', () => {
+  assert.match(recovery('budget_exceeded'), /quantity.*order budget/)
+  assert.match(recovery('eta_exceeded'), /delivery time/)
+  assert.match(recovery('mixed_restaurants'), /same restaurant/)
+})

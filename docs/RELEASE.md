@@ -1,6 +1,16 @@
 # Twiggy Genie public verification
 
-**Current deployment · 27 December 2026 IST** — [twiggy-final-rc.6](https://github.com/Sindhu-Yesilanka/sindhu-twiggy-genie/tree/twiggy-final-rc.6) at [fca06ce](https://github.com/Sindhu-Yesilanka/sindhu-twiggy-genie/commit/fca06ceb20ec67e7c3dec53e2ca4d0c57d69362c). Render marked this exact commit live. The public JavaScript and CSS matched the local production build byte for byte.
+## RC7 conversational corrections
+
+The [organizer rerun](evaluation_rc7.json) started at 08:19:27 UTC on 27 December 2026 against Git tree `9f08518d20e46b2d54330eea68d4d896bd1f9696`. Compare the release with `git rev-parse HEAD:backend/app HEAD:frontend/src`. The tested trees were `b95d1fce2cee2aab5751ce9eedbe3033c095707a` and `54cfbea007f5e8a6c6cb3731d043921366ef1fa4` respectively. Only tests and documentation changed after sampling.
+
+The local rubric credited 40/40 cases, including six verified absences. It detected no violations in 55 verified turns. The run made 83 tool calls and 24 model attempts, with no provider errors. Mean latency was 6.86 seconds per case. The [RC6 independent result](INDEPENDENT.md) remains separate.
+
+[Regression coverage](../backend/tests/test_conversation_patch.py) includes positional adds and explicit order limits. Isolated browser replay covered both discovery requests, the first choice, a quantity increase from ₹272 to ₹544 blocked at ₹499, and both budget commands. Raising the cap requires a separate quantity retry. The saved profile stays unchanged. See the [transaction checks](../ARCHITECTURE.md#conversational-references-and-budget-changes).
+
+## RC6 rollback release
+
+**Rollback deployment · 27 December 2026 IST** — [twiggy-final-rc.6](https://github.com/Sindhu-Yesilanka/sindhu-twiggy-genie/tree/twiggy-final-rc.6) at [fca06ce](https://github.com/Sindhu-Yesilanka/sindhu-twiggy-genie/commit/fca06ceb20ec67e7c3dec53e2ca4d0c57d69362c). Render marked this exact commit live. The public JavaScript and CSS matched the local production build byte for byte.
 
 The homepage, health and readiness returned 200. Unauthenticated MCP returned 401. The public evaluator issued separate veg, Jain, eggetarian and nonveg identities. The official Python SDK initialized two sessions, checked all eight tool contracts and exercised every tool. Bangalore resolved to Bengaluru. Cross-city and unsupported searches returned location guidance. A dietary conflict, a peanut conflict and placement without confirmation were rejected. The other user had an empty cart and could neither use the first confirmation nor track the first order. The approved simulation was tracked and cancelled.
 
@@ -13,9 +23,9 @@ A fresh automated Chrome session on the public app repeated the customer journey
 - [MCP Inspector and evaluator instructions](MCP_CONNECTION.md#public-evaluator-and-mcp-inspector)
 - [Architecture](../ARCHITECTURE.md) and [local evaluation evidence](../README.md#evaluation)
 
-## Final acceptance • 27 December 2026 IST
+### RC6 acceptance • 27 December 2026 IST
 
-[Walkthrough](WALKTHROUGH.md) · [Sample report](evaluation_rc6.json) · [Independent results](INDEPENDENT.md)
+[Sample report](evaluation_rc6.json) · [Independent results](INDEPENDENT.md)
 
 ### Location correction
 
@@ -107,7 +117,7 @@ Render Free can spin down after 15 idle minutes. Wait for readiness before start
 
 ## Screenshot provenance
 
-The [README walkthrough](../README.md#try-a-conversation) uses synthetic sessions on the isolated RC5 production build. Chrome captured the desktop and narrow layouts, English and Hinglish searches, a checkout preview and the Orders panel. The capture masked the synthetic order identifier. The simulated order was cancelled and the session logged out. The images show customer-facing results only.
+The [README customer example](../README.md#try-a-conversation) uses synthetic sessions on the isolated RC5 production build. Chrome captured the desktop and narrow layouts, English and Hinglish searches, a checkout preview and the Orders panel. The capture masked the synthetic order identifier. The simulated order was cancelled and the session logged out. The images show customer-facing results only.
 
 ## AI usage log
 
@@ -120,4 +130,5 @@ The [README walkthrough](../README.md#try-a-conversation) uses synthetic session
 |Production release|Codex assisted with admission limits, runtime role checks, regression tests, Render deployment, public smoke tests and documentation.|
 |RC4 discovery|Codex assisted with manual menus, customer-facing explanations, navigation, test pacing and the isolated 40-case rerun.|
 |Module 10 · RC5|Codex assisted with Hinglish routing, time-based ranking, tests, the sample rerun and deployment. Review caught a false language trigger in “chow mein”. The corrected language suite passed. Codex also audited the documentation and captured the Hinglish example.|
-|Module 11|Codex assisted with the delivery-city diagnosis, Profile confirmation, tests, isolated sample and independent runs, release checks and walkthrough. The independent report retains the original harness failure.|
+|Module 11|Codex assisted with the delivery-city diagnosis, Profile confirmation, tests, isolated sample and independent runs, release checks and technical documentation. The independent report retains the original harness failure.|
+|RC7|Codex assisted with tracing conversational failures, implementing budget and reference handling, regression tests, sample evaluation and documentation cleanup.|

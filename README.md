@@ -2,7 +2,7 @@
 
 **Find a meal, change your mind and confirm an order in chat.** Twiggy Genie is a food-ordering simulator for six Indian cities. Use the web app or connect an assistant through the Model Context Protocol (MCP). Both use the same cart and checkout rules. No payments or physical deliveries occur.
 
-[Repository](https://github.com/Sindhu-Yesilanka/sindhu-twiggy-genie) · [20-minute walkthrough](docs/WALKTHROUGH.md) · [**Try the live app**](https://sindhu-twiggy-genie.onrender.com/) · [Connect an MCP client](docs/MCP_CONNECTION.md) · [Architecture](ARCHITECTURE.md) · [Public verification](docs/RELEASE.md)
+[Repository](https://github.com/Sindhu-Yesilanka/sindhu-twiggy-genie) · [**Try the live app**](https://sindhu-twiggy-genie.onrender.com/) · [Connect an MCP client](docs/MCP_CONNECTION.md) · [Architecture](ARCHITECTURE.md) · [Public verification](docs/RELEASE.md)
 
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB)
 ![FastAPI 0.136.1](https://img.shields.io/badge/FastAPI-0.136.1-007D70)
@@ -23,6 +23,12 @@ Choose **Home** to explore open restaurants in your saved city. Narrow the resul
 Choose **Genie** to return to the conversation. Open the tool trace to see what ran. Home keeps the current conversation limits. **New chat** clears the conversation but preserves your cart and its limits. On a phone, tap the bag for your cart and the profile icon to sign out.
 
 **Changing cities.** Use the city button on desktop or Profile on mobile. Bangalore maps to Bengaluru. For a request outside your delivery city, Genie explains how to switch. Review the address and optional pin, then save. With a populated cart the web app asks first. Existing items remain visible and checkout is blocked until you remove incompatible items or switch back. Refreshing the page requires signing in again. The server keeps the cart.
+
+### Editing an order in chat
+
+Ask “Show me tasty vegetarian meals in Hyderabad within ₹500” or “Bhai, Hyderabad mein ₹500 ke andar kuch tasty veg khana dikhao.” Use your saved delivery city. “Add the second one” and “Pehla wala cart mein add kar do” refer to the latest Genie results. Use the Add button on a Home card when browsing manually.
+
+Two ₹272 portions cost ₹544. Under a ₹499 limit, Genie explains the shortfall and keeps the quantity unchanged. Say “Set my order budget to ₹1000”, check the live cart limit and then request the second portion again. A lower limit must cover the current total. A bare “limit” can mean time or money, so specify rupees if both apply. Changing an order budget leaves the saved profile alone and requires a fresh checkout preview.
 
 ### Hinglish and meal suggestions
 
@@ -163,7 +169,11 @@ In a second terminal run `npm --prefix frontend run dev`. Open the URL printed b
 
 ## Evaluation
 
-### Final organizer sample run
+### RC7 organizer sample run
+
+The [corrective release](docs/RELEASE.md) passed [40/40 organizer samples](docs/evaluation_rc7.json) under the local rubric with zero detected constraint violations. Six passes relied on verified unavailability, giving 34/40 without that credit. The reported conversation failures are regression tests. The independent first-run result remains 27/30 on RC6.
+
+### RC6 organizer sample run
 
 [All 40 cases](docs/evaluation_rc6.json) passed the local rubric on 27 December 2026. No constraint violations were detected. Six cases earned credit for independently verified unavailability. Removing that credit gives 34/40 (85%). The 55 verified turns produced five orders, 12 recommendations, 11 safe refusals, six clarifications and six unavailable outcomes. Of the 40 cases, 19 used model routing alone, four mixed model and deterministic routing and 17 used deterministic routing alone.
 
@@ -171,7 +181,7 @@ The run used an isolated test database, authenticated loopback MCP and Gemini 3.
 
 ### Independent and regression evidence
 
-The independent first run passed **27/30**, including two verified empty searches. Two requests missed the target and a harness ordering check interrupted another before chat. A separate recheck passed after correcting the allergen comparison. See the [30 developer-authored cases](docs/INDEPENDENT.md) for the separate rubric, failures and limitations. [Regression and browser checks](docs/RELEASE.md) cover behaviors the sample set misses. Browser emulation does not establish physical phone or soft-keyboard behavior. Official hidden-test outcomes remain unknown.
+The independent RC6 first run passed **27/30**, including two verified empty searches. Two requests missed the target and a harness ordering check interrupted another before chat. A separate recheck passed after correcting the allergen comparison. See the [30 developer-authored cases](docs/INDEPENDENT.md) for the separate rubric, failures and limitations. [Regression and browser checks](docs/RELEASE.md) cover behaviors the sample set misses. Browser emulation does not establish physical phone or soft-keyboard behavior. Official hidden-test outcomes remain unknown.
 
 ### Earlier runs
 
@@ -219,4 +229,4 @@ Delivery times are estimates. Allergen checks use catalogue labels. The simulato
 
 **Sindhu Yesilanka** · India AI Open, Round 2 · AI Engineer track
 
-Codex assisted with implementation, debugging, tests, evaluation, release operations and documentation. For final acceptance, Codex helped diagnose city errors, implement Profile guidance and run separate regression and evaluation checks. For RC5, Codex helped implement and test the Hinglish command rules and meal ranking. Gemini is the runtime planner. The [AI usage log](docs/RELEASE.md#ai-usage-log) describes where assistance was used and how the work was checked.
+Codex assisted with implementation, debugging, tests, evaluation, release operations and documentation. For the corrective patch, Codex traced language routing, implemented explicit cart-budget updates and added regression cases for the reported failures. For final acceptance, Codex helped diagnose city errors, implement Profile guidance and run separate regression and evaluation checks. For RC5, Codex helped implement and test the Hinglish command rules and meal ranking. Gemini is the runtime planner. The [AI usage log](docs/RELEASE.md#ai-usage-log) describes where assistance was used and how the work was checked.

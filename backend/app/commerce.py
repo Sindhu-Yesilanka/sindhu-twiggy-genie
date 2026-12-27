@@ -15,8 +15,9 @@ def narrow_diet(*choices):
 
 
 class CartError(Exception):
-    def __init__(self, *reasons: str):
+    def __init__(self, *reasons: str, proposal=None):
         self.reasons = list(reasons)
+        self.proposal = proposal
         super().__init__(*reasons)
 
 
@@ -89,6 +90,21 @@ class CartService:
         if expected is not None and expected != self.cart.version:
             raise CartError("stale_version")
 
+    def set_order_budget(self, value: int, expected: int) -> CartView:
+        """Only a complete user command may replace a bound cap. Never a tool argument."""
+        self._check_version(expected)
+        if not self.items or type(value) is not int or not 0 <= value <= 2147483647:
+            raise CartError("invalid_budget")
+        if value != self.cart.max_total:
+            self.cart.max_total = value
+            self.cart.version += 1
+        result = self.view()
+        if result.blocked:
+            # Propagate out of the transaction so even the version rolls back.
+            raise CartError(*result.conflicts, proposal=result)
+        self.session.flush()
+        return result
+
     def add(self, body: AddItem) -> CartView:
         existing = self.items.get(body.dish_id)
         return self._write(body.dish_id, body, body.quantity + (existing.quantity if existing else 0))
@@ -133,7 +149,7 @@ class CartService:
         quantities[key] = quantity
         result = quote(self.catalog, self.profile, Cart(**proposal), quantities)
         if result.blocked:
-            raise CartError(*result.conflicts)
+            raise CartError(*result.conflicts, proposal=result)
         if replace_id is not None:
             self.session.delete(self.items.pop(replace_id))
         for field, value in proposal.items():

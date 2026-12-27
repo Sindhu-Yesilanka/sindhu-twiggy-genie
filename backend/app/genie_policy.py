@@ -87,6 +87,11 @@ def search_args(args, text, cuisines):
     args = dict(args)
     labels = {c.casefold().removesuffix("s"): c for c in cuisines}
     category = (args.get("cuisine") or "").strip().casefold().removesuffix("s")
+    if category in {"veg", "vegetarian", "jain"} and category not in labels and re.search(
+            rf"\b{category}\b", text, re.I):
+        # Diet is enforced by extract/constrained, never as a made-up cuisine.
+        args.pop("cuisine")
+        category = ""
     query = (args.get("dish_query") or "").strip().casefold().removesuffix("s")
     if category in labels:
         args["cuisine"] = labels[category]
@@ -104,19 +109,23 @@ def search_args(args, text, cuisines):
     return args
 
 
-def simple_search(text):
+def simple_search(text, cities=()):
     """Only route generic constrained browsing. Preserve named foods for the planner."""
     text = text.lower().strip(" .!").replace("-", " ")
+    # The caller has already checked the destination. This copy is for routing only.
+    for city in sorted(cities, key=len, reverse=True):
+        name = re.escape(city.casefold())
+        text = re.sub(rf"\bin {name}\b|\b{name} (?:mein|me)\b", " ", text)
     if re.search(r"\blight\b", text):
         # A meal preference, not a catalogue category or a nutritional guarantee.
         if not re.search(r"\b(?:breakfast|lunch|dinner|meal|meals)\b", text):
             return False
         text = re.sub(r"\blight\b", "", text.removeprefix("get me "))
         text = re.sub(r"\bbreakfast\b", "meal", text)
-    elif not re.search(r"\b(under|within|without|free|spicy|vegetarian|jain|meals|people)\b", text):
+    elif not re.search(r"\b(under|within|without|free|spicy|veg|vegetarian|jain|meals|people)\b", text):
         return False
     fillers = (r"i|want|find|show|me|please|a|something|food|meal|meals|dinner|lunch|for|people|"
-               r"vegetarian|veg|jain|under|within|total|in|rupees|minutes?|mins?|and|or|not|spicy|"
+               r"tasty|delicious|vegetarian|veg|jain|under|within|total|in|rupees|minutes?|mins?|and|or|not|spicy|"
                r"without|free|no|peanuts?|dairy|gluten|soy|egg|shellfish|one|two|three|four|five")
     return not re.sub(rf"\b(?:{fillers})\b|[\s,₹0-9]", "", text)
 
@@ -191,6 +200,33 @@ def extract(limits, message):
             merge(limits, {"extra_allergens": [label]})
     if re.search(r"(?<!tree )\bnuts? free\b", text):
         raise Clarify("Do you need to exclude peanuts, tree nuts or both?")
+
+
+def budget_command(text):
+    """Only user-authored, absolute amounts can replace a current order cap."""
+    command = " ".join(text.casefold().split()).rstrip(".!")
+    command = re.sub(r"(?<=\d),(?=\d{3}\b)", "", command)
+    amount = r"(₹\s*|rs\.?\s*|inr )?([0-9]{1,9})( rupees| rupaye| rs| inr)?"
+    match = re.fullmatch(
+        r"(?:please |actually,? )?(set|change|update|increase|raise|reduce|decrease|lower) "
+        r"(?:(?:my|the) )?(?:current )?(?:(?:order|cart|spending) )?"
+        r"(budget(?: limit)?|limit|cap) (?:to |at )?" + amount + r"(?: please)?", command)
+    if match:
+        verb, target, prefix, value, unit = match.groups()
+        return verb, int(value), not (target.startswith("budget") or prefix or unit), False
+    hindi = re.fullmatch(
+        r"(?:bhai,? )?(?:mera |mere |is )?(?:order ka |cart ka )?(budget|limit) "
+        + amount + r" (?:set |change )?(?:kar do|karo)", command)
+    if hindi:
+        target, prefix, value, unit = hindi.groups()
+        return "set", int(value), not (target == "budget" or prefix or unit), True
+    if (re.search(r"\b(?:budget|limit|cap)\b", command)
+            and not re.search(r"\beta\b", command)
+            and (re.search(r"\b(?:set|change|update|increase|raise|reduce|decrease|lower|adjust|double|remove)\b", command)
+                 or re.search(r"\b(?:karo|kar do|badhao|ghatao)\b", command))):
+        raise Clarify("What rupee amount should I use for this order? Say “Set order budget to ₹1000” "
+                      "as a separate request. Saved preferences are in Profile.")
+    return None
 
 
 def correct_cap(limits, text, cart):

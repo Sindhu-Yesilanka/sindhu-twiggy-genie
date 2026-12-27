@@ -4,7 +4,7 @@
 
 ## Protocol
 
-After reviewing all 40 organizer prompts, the developer harness used new goal combinations with real catalogue fixtures. It reused checking routines and some interaction patterns from an earlier private exercise. No application changes followed these observations. The first-run [sanitized records](independent_rc6.json) preserve individual checks, routes, tool names and failures. Raw prompts with resolved catalogue records and session data stay private.
+After reviewing all 40 organizer prompts, the developer harness used new goal combinations with real catalogue fixtures. It reused checking routines and some interaction patterns from an earlier private exercise. RC6 application code was frozen for this evaluation. Later RC7 corrections have no independent score. The first-run [sanitized records](independent_rc6.json) preserve individual checks, routes, tool names and failures. Raw prompts with resolved catalogue records and session data stay private.
 
 The application was the same as Git tree `be777a0766b9a84f4cec8dac72b5dc65f488286b`. Before execution the private Python plan and rubric had SHA-256 `88fc39dc4a9cc8f0f97ba2eae286846db541c48639b26d79396406b3b5dbc089`. The controlled Chrome script had SHA-256 `14826bfa4de2d91db635121a41a875f0068b12a5364bb6a8d65811e6129d6187`.
 
