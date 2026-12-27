@@ -1,5 +1,9 @@
 # Reproducing the Genie evaluation
 
+## Final acceptance run
+
+[Final sample report](../../docs/evaluation_rc6.json) • UTC run 20261227T070943Z, Git tree `be777a0766b9a84f4cec8dac72b5dc65f488286b`. This is a source tree identifier, not a commit. Only tests and documentation changed after this snapshot. The isolated runner below used the original 40 cases and fixed comparison inputs. Inspect comparisons.full.after and the individual execution fields. All 24 model attempts ended with status ok. The [independent check](../../docs/INDEPENDENT.md) uses a separate rubric.
+
 ## Interpreting the published results
 
 The [RC5 rerun](../../docs/evaluation_rc5.json) used the same setup as RC4. It recorded 40/40 passes, 55 verified turns, 83 tool calls and no detected violations. One read timeout recovered. This run preceded the final “chow mein” routing correction. [Compare timing, reported usage and estimates](../../README.md#evaluation). The sample cases do not measure Hinglish coverage or Home ranking.

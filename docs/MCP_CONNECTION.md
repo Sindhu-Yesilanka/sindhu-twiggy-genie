@@ -106,3 +106,23 @@ For independent verification install or locate the trusted MCP Inspector package
 ```
 
 The harness starts a separate loopback server, obtains an evaluation token, supplies it to Inspector through a private stdin pipe, checks discovery, performs all eight simulated tool calls, and deletes its test identity. Do not use this automated simulated approval sequence as a user-facing client.
+
+## Rehearse without displaying credentials
+
+With screen sharing paused, use a private PowerShell session. This stores the short-lived token in memory and does not print the response.
+
+```powershell
+$base = 'https://sindhu-twiggy-genie.onrender.com'
+$body = @{city='Bengaluru'; diet='veg'; allergens=@('peanut'); budget=500} | ConvertTo-Json
+$session = Invoke-RestMethod -Method Post -Uri "$base/api/eval/token" -ContentType 'application/json' -Body $body
+```
+
+Use a trusted local Inspector, for example version 2.20.0. Start it locally with `npx --package=@modelcontextprotocol/inspector@2.20.0 mcp-inspector --web`. Keep the local proxy authentication enabled. Use the private Inspector launch link. Follow steps 2–4 above. To transfer the token privately, use a secure local client with clipboard history and sync disabled. In that case `$session.token | Set-Clipboard` copies just the value. After pasting it into the bearer field, clear the clipboard with `Set-Clipboard -Value ' '`. Hide the headers and response secrets before resuming the walkthrough.
+
+In List Tools, call `search_restaurants` with `{"city":"Bangalore","limit":2}`. Copy a returned restaurant ID to `get_menu`. Use an eligible dish ID for `add_to_cart`, then compare `view_cart` with `preview_order`. Keep the confirmation ID private. Only after explicit approval send it to `place_order`. If the result requests extra approval, stop for a separate decision before submitting the new ID with `approve_high_value` set to true. Use the returned order ID for tracking and cancel the eligible simulated order promptly. Disconnect, clear Inspector credentials and revoke the token.
+
+```powershell
+$headers = @{Authorization = "Bearer $($session.token)"}
+Invoke-RestMethod -Method Post -Uri "$base/api/auth/logout" -Headers $headers
+Remove-Variable headers,session
+```

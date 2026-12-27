@@ -1,6 +1,6 @@
 # Render Free deployment • single origin
 
-[Twiggy Genie](https://sindhu-twiggy-genie.onrender.com/) runs the [RC3 application](https://github.com/Sindhu-Yesilanka/sindhu-twiggy-genie/tree/twiggy-mandatory-rc.3). See the [verification record](../docs/RELEASE.md) for the public checks. The [VM guide](README.md) is an alternative.
+[Twiggy Genie](https://sindhu-twiggy-genie.onrender.com/) uses a single Render service. See the [verification record](../docs/RELEASE.md) for the public checks. The [VM guide](README.md) is an alternative.
 
 ## Prepare privately
 

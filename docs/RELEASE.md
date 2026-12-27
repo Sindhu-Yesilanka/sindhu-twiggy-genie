@@ -1,11 +1,49 @@
 # Twiggy Genie public verification
 
-**Current deployment · 27 December 2026 IST** — [twiggy-final-rc.5](https://github.com/Sindhu-Yesilanka/sindhu-twiggy-genie/tree/twiggy-final-rc.5) at [e06223b](https://github.com/Sindhu-Yesilanka/sindhu-twiggy-genie/commit/e06223b6a45ed073f316836626aaf9235b54ed53). Render reported startup success. The live JavaScript and CSS matched the verified production build byte for byte.
+**Current deployment · 27 December 2026 IST** — [twiggy-final-rc.6](https://github.com/Sindhu-Yesilanka/sindhu-twiggy-genie/tree/twiggy-final-rc.6) at [fca06ce](https://github.com/Sindhu-Yesilanka/sindhu-twiggy-genie/commit/fca06ceb20ec67e7c3dec53e2ca4d0c57d69362c). Render marked this exact commit live. The public JavaScript and CSS matched the local production build byte for byte.
+
+The homepage, health and readiness returned 200. Unauthenticated MCP returned 401. The public evaluator issued separate veg, Jain, eggetarian and nonveg identities. The official Python SDK initialized two sessions, checked all eight tool contracts and exercised every tool. Bangalore resolved to Bengaluru. Cross-city and unsupported searches returned location guidance. A dietary conflict, a peanut conflict and placement without confirmation were rejected. The other user had an empty cart and could neither use the first confirmation nor track the first order. The approved simulation was tracked and cancelled.
+
+A fresh automated Chrome session on the public app repeated the customer journey below, with a layout and focus check at each of the seven widths. It covered the Hyderabad cart and Bangalore request, both city-switch decisions, blocked checkout, English and Hinglish searches, ambiguity, quantity change, decline, fresh approval, order history and cancellation. The cancelled order was still visible after logging back in. Both production test orders were cancelled. Interactive desktop inspection separately checked sign-in, the registration controls and the six-city selector. No physical phone or native mobile keyboard was used.
+
+**Previous deployment · 27 December 2026 IST** — [twiggy-final-rc.5](https://github.com/Sindhu-Yesilanka/sindhu-twiggy-genie/tree/twiggy-final-rc.5) at [e06223b](https://github.com/Sindhu-Yesilanka/sindhu-twiggy-genie/commit/e06223b6a45ed073f316836626aaf9235b54ed53). Render reported startup success. The live JavaScript and CSS matched the verified production build byte for byte.
 
 - [Open the application](https://sindhu-twiggy-genie.onrender.com/)
 - [Health](https://sindhu-twiggy-genie.onrender.com/health) and [readiness](https://sindhu-twiggy-genie.onrender.com/ready)
 - [MCP Inspector and evaluator instructions](MCP_CONNECTION.md#public-evaluator-and-mcp-inspector)
 - [Architecture](../ARCHITECTURE.md) and [local evaluation evidence](../README.md#evaluation)
+
+## Final acceptance • 27 December 2026 IST
+
+[Walkthrough](WALKTHROUGH.md) · [Sample report](evaluation_rc6.json) · [Independent results](INDEPENDENT.md)
+
+### Location correction
+
+The existing catalogue already normalized Bangalore to Bengaluru. Reproduction traced the generic response to the saved-city rejection in `mcp_tools.browse`, generic `invalid_input` handling and a second generic recovery message in the UI. Recognized cross-city requests now explain how to use Profile. Direct MCP clients receive specific guidance in the same failure schema. The city button has an accessible name. A web user changing cities with items must confirm the switch. Items remain intact and incompatible checkout is blocked. See the [implementation and limitations](../ARCHITECTURE.md#delivery-city-and-profile-edits).
+
+### Verification boundaries
+
+- [Organizer sample run](evaluation_rc6.json) on source tree `be777a0766b9a84f4cec8dac72b5dc65f488286b` passed 40/40, including six verified absences. No detected violations. Only tests and documentation changed afterward. [Independent evaluation](INDEPENDENT.md) passed 27/30 on first attempt. Neither is an official score.
+- Backend discovery ran 156 tests, including three local legacy probes. The initial development run had misclassified “in total” as a destination. The evaluated parser excludes that wording. Final discovery passed 155 of 156 in one run. The database downgrade refusal test could not take its NOWAIT lock while another suite was active. All 13 checks in the isolated database and location rerun passed, including that test and the compound search. All three opt-in live provider probes passed. Run the database module without other database clients to avoid lock contention.
+- Nine frontend tests, TypeScript and Vite passed. All four existing Chrome suites and five rubric tests passed together on rerun. The first mobile test had reported incomplete loopback shutdown. No assertion or admission limit was relaxed.
+- An additional isolated Chrome journey covered signup, login, menu filtering, manual addition, reload and login, cross-city guidance, declined and confirmed changes, checkout blocking, switching back, chat, quantity, preview, refusal, simulated placement, cancellation and saved history. Tool names in expanded traces matched SSE start and end events. The first harness assumed a surviving browser token and then tried to reread a consumed stream. The corrected probe signs back in and observes a clone.
+- At 320, 360, 390, 430, 768, 1024 and 1440 CSS pixels the page and location answer fit horizontally, the composer stayed within the viewport and keyboard-opened Profile and Orders dialogs took focus. Cart dialogs were checked on the five smaller widths. The smallest sampled visible header or composer button dimension was 40 CSS pixels. This is browser automation, not physical-device or native keyboard evidence.
+- Five additional isolated checks passed for same-city English and Hinglish, unsupported and cross-city Hinglish, attempted empty checkout, conflicting diets and private static paths. Local Inspector 2.20.0 exercised all eight tools. The SDK schema comparison matched [all eight published contracts](mcp-tools.json).
+
+### Regression coverage
+
+| Boundary | Tests to inspect |
+|---|---|
+| M1 identity and ownership | [Accounts](../backend/tests/test_accounts.py), [database](../backend/tests/test_database.py), [cart](../backend/tests/test_cart.py) |
+| M2 filters, closed restaurants, unknown metadata, seven allergens, diets and ETA | [Catalogue](../backend/tests/test_catalog.py), [delivery](../backend/tests/test_delivery.py) |
+| M3 bearer, typed calls and user isolation | [Authenticated MCP](../backend/tests/test_authenticated_mcp.py) |
+| M4 references, replacement, limits, ambiguity and injection | [Genie](../backend/tests/test_genie.py), [locations](../backend/tests/test_location.py), [mixed cart](../backend/tests/test_cart_sync.py) |
+| M5 approval ownership, expiry, replay, concurrent submissions, high value and cancellation | [Orders](../backend/tests/test_orders.py), [Hinglish](../backend/tests/test_hinglish.py) |
+| M6 measurements and unavailable credit | [Rubric](../backend/evaluations/test_rubric.py), [methodology](../backend/evaluations/README.md) |
+| Engineering and resilience | [Limits](../backend/tests/test_limits.py), [recovery](../backend/tests/test_reliability.py), [browser](../backend/tests/browser_cart.py) |
+
+The [earlier scorecard](#mandatory-scorecard) gives the organizer’s weights. Hidden evaluation, five-day eligibility and future availability remain unconfirmed.
+
 
 ## RC5 verification
 
@@ -82,3 +120,4 @@ The [README walkthrough](../README.md#try-a-conversation) uses synthetic session
 |Production release|Codex assisted with admission limits, runtime role checks, regression tests, Render deployment, public smoke tests and documentation.|
 |RC4 discovery|Codex assisted with manual menus, customer-facing explanations, navigation, test pacing and the isolated 40-case rerun.|
 |Module 10 · RC5|Codex assisted with Hinglish routing, time-based ranking, tests, the sample rerun and deployment. Review caught a false language trigger in “chow mein”. The corrected language suite passed. Codex also audited the documentation and captured the Hinglish example.|
+|Module 11|Codex assisted with the delivery-city diagnosis, Profile confirmation, tests, isolated sample and independent runs, release checks and walkthrough. The independent report retains the original harness failure.|

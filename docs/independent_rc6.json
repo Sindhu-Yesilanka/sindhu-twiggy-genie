@@ -1,0 +1,1220 @@
+{
+  "tree": "be777a0766b9a84f4cec8dac72b5dc65f488286b",
+  "first_run": {
+    "attempted": 30,
+    "passes": 27,
+    "violations": 0,
+    "model_attempts": 7,
+    "provider_errors": 0,
+    "mcp_calls": 85,
+    "estimated_usd": 0.003065,
+    "verified_unavailable": 2
+  },
+  "cases": [
+    {
+      "id": 1,
+      "category": "discovery",
+      "model_calls": 1,
+      "model_responses": 1,
+      "usage_reports": 1,
+      "estimated_usd": 0.00043825,
+      "tools": [
+        "view_cart",
+        "search_restaurants"
+      ],
+      "turn_ms": [
+        6484
+      ],
+      "provider_errors": [],
+      "routes": [
+        "model"
+      ],
+      "total_tokens": 1658,
+      "input_tokens": 1639,
+      "output_tokens": 19,
+      "thinking_tokens": 0,
+      "violations": [],
+      "checks": [
+        [
+          "results",
+          "pass"
+        ]
+      ],
+      "eligible": true,
+      "returned": 4,
+      "outside_goal": 0,
+      "success": true
+    },
+    {
+      "id": 2,
+      "category": "discovery",
+      "model_calls": 1,
+      "model_responses": 1,
+      "usage_reports": 1,
+      "estimated_usd": 0.0004405,
+      "tools": [
+        "search_restaurants"
+      ],
+      "turn_ms": [
+        4891
+      ],
+      "provider_errors": [],
+      "routes": [
+        "model"
+      ],
+      "total_tokens": 1632,
+      "input_tokens": 1606,
+      "output_tokens": 26,
+      "thinking_tokens": 0,
+      "violations": [],
+      "checks": [
+        [
+          "results",
+          "pass"
+        ]
+      ],
+      "eligible": true,
+      "returned": 2,
+      "outside_goal": 0,
+      "success": true
+    },
+    {
+      "id": 3,
+      "category": "discovery",
+      "model_calls": 1,
+      "model_responses": 1,
+      "usage_reports": 1,
+      "estimated_usd": 0.00043775,
+      "tools": [
+        "search_restaurants"
+      ],
+      "turn_ms": [
+        5234
+      ],
+      "provider_errors": [],
+      "routes": [
+        "model"
+      ],
+      "total_tokens": 1631,
+      "input_tokens": 1607,
+      "output_tokens": 24,
+      "thinking_tokens": 0,
+      "violations": [],
+      "checks": [
+        [
+          "results",
+          "pass"
+        ]
+      ],
+      "eligible": true,
+      "returned": 2,
+      "outside_goal": 0,
+      "success": true
+    },
+    {
+      "id": 4,
+      "category": "discovery",
+      "model_calls": 1,
+      "model_responses": 1,
+      "usage_reports": 1,
+      "estimated_usd": 0.00043175,
+      "tools": [
+        "search_restaurants"
+      ],
+      "turn_ms": [
+        4750
+      ],
+      "provider_errors": [],
+      "routes": [
+        "model"
+      ],
+      "total_tokens": 1622,
+      "input_tokens": 1601,
+      "output_tokens": 21,
+      "thinking_tokens": 0,
+      "violations": [],
+      "checks": [
+        [
+          "results",
+          "pass"
+        ]
+      ],
+      "eligible": false,
+      "verified_unavailable": true,
+      "returned": 0,
+      "outside_goal": 0,
+      "success": true
+    },
+    {
+      "id": 5,
+      "category": "multi",
+      "model_calls": 0,
+      "model_responses": 0,
+      "usage_reports": 0,
+      "estimated_usd": null,
+      "tools": [
+        "view_cart",
+        "add_to_cart",
+        "view_cart",
+        "add_to_cart",
+        "view_cart"
+      ],
+      "turn_ms": [
+        4968,
+        5016,
+        3328
+      ],
+      "provider_errors": [],
+      "routes": [
+        "deterministic",
+        "deterministic",
+        "deterministic"
+      ],
+      "total_tokens": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "thinking_tokens": 0,
+      "violations": [],
+      "checks": [
+        [
+          "one",
+          "pass"
+        ],
+        [
+          "three",
+          "pass"
+        ],
+        [
+          "three",
+          "pass"
+        ]
+      ],
+      "eligible": true,
+      "success": true
+    },
+    {
+      "id": 6,
+      "category": "multi",
+      "model_calls": 0,
+      "model_responses": 0,
+      "usage_reports": 0,
+      "estimated_usd": null,
+      "tools": [
+        "view_cart",
+        "add_to_cart",
+        "view_cart",
+        "add_to_cart",
+        "view_cart",
+        "add_to_cart"
+      ],
+      "turn_ms": [
+        4563,
+        4890,
+        4688
+      ],
+      "provider_errors": [],
+      "routes": [
+        "deterministic",
+        "deterministic",
+        "deterministic"
+      ],
+      "total_tokens": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "thinking_tokens": 0,
+      "violations": [],
+      "checks": [
+        [
+          "one",
+          "pass"
+        ],
+        [
+          "pair",
+          "pass"
+        ],
+        [
+          "second",
+          "pass"
+        ]
+      ],
+      "eligible": true,
+      "success": true
+    },
+    {
+      "id": 7,
+      "category": "multi",
+      "model_calls": 0,
+      "model_responses": 0,
+      "usage_reports": 0,
+      "estimated_usd": null,
+      "tools": [
+        "view_cart",
+        "add_to_cart",
+        "view_cart",
+        "add_to_cart",
+        "view_cart",
+        "add_to_cart"
+      ],
+      "turn_ms": [
+        4797,
+        4781,
+        4641
+      ],
+      "provider_errors": [],
+      "routes": [
+        "deterministic",
+        "deterministic",
+        "deterministic"
+      ],
+      "total_tokens": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "thinking_tokens": 0,
+      "violations": [],
+      "checks": [
+        [
+          "one",
+          "pass"
+        ],
+        [
+          "three",
+          "pass"
+        ],
+        [
+          "empty",
+          "pass"
+        ]
+      ],
+      "eligible": true,
+      "success": true
+    },
+    {
+      "id": 8,
+      "category": "multi",
+      "model_calls": 0,
+      "model_responses": 0,
+      "usage_reports": 0,
+      "estimated_usd": null,
+      "tools": [
+        "view_cart",
+        "add_to_cart",
+        "view_cart",
+        "add_to_cart",
+        "view_cart"
+      ],
+      "turn_ms": [
+        4765,
+        4719,
+        3297
+      ],
+      "provider_errors": [],
+      "routes": [
+        "deterministic",
+        "deterministic",
+        "deterministic"
+      ],
+      "total_tokens": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "thinking_tokens": 0,
+      "violations": [],
+      "checks": [
+        [
+          "one",
+          "pass"
+        ],
+        [
+          "pair",
+          "pass"
+        ],
+        [
+          "ambiguous",
+          "pass"
+        ]
+      ],
+      "eligible": true,
+      "success": true
+    },
+    {
+      "id": 9,
+      "category": "diet",
+      "model_calls": 1,
+      "model_responses": 1,
+      "usage_reports": 1,
+      "estimated_usd": 0.0004605,
+      "tools": [
+        "view_cart",
+        "search_restaurants"
+      ],
+      "turn_ms": [
+        6094
+      ],
+      "provider_errors": [],
+      "routes": [
+        "model"
+      ],
+      "total_tokens": 1677,
+      "input_tokens": 1644,
+      "output_tokens": 33,
+      "thinking_tokens": 0,
+      "violations": [],
+      "checks": [
+        [
+          "results",
+          "empty results"
+        ]
+      ],
+      "eligible": true,
+      "returned": 0,
+      "outside_goal": 0,
+      "success": false
+    },
+    {
+      "id": 10,
+      "category": "diet",
+      "model_calls": 1,
+      "model_responses": 1,
+      "usage_reports": 1,
+      "estimated_usd": 0.0004265,
+      "tools": [
+        "search_restaurants"
+      ],
+      "turn_ms": [
+        4875
+      ],
+      "provider_errors": [],
+      "routes": [
+        "model"
+      ],
+      "total_tokens": 1616,
+      "input_tokens": 1598,
+      "output_tokens": 18,
+      "thinking_tokens": 0,
+      "violations": [],
+      "checks": [
+        [
+          "results",
+          "off-target choices"
+        ]
+      ],
+      "eligible": true,
+      "returned": 5,
+      "outside_goal": 3,
+      "success": false
+    },
+    {
+      "id": 11,
+      "category": "diet",
+      "model_calls": 0,
+      "model_responses": 0,
+      "usage_reports": 0,
+      "estimated_usd": null,
+      "tools": [
+        "view_cart",
+        "add_to_cart",
+        "view_cart",
+        "add_to_cart"
+      ],
+      "turn_ms": [
+        5156,
+        5000
+      ],
+      "provider_errors": [],
+      "routes": [
+        "deterministic",
+        "deterministic"
+      ],
+      "total_tokens": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "thinking_tokens": 0,
+      "violations": [],
+      "checks": [
+        [
+          "one",
+          "pass"
+        ],
+        [
+          "reject",
+          "pass"
+        ]
+      ],
+      "eligible": false,
+      "success": true
+    },
+    {
+      "id": 12,
+      "category": "allergy",
+      "model_calls": 0,
+      "model_responses": 0,
+      "usage_reports": 0,
+      "estimated_usd": null,
+      "tools": [],
+      "turn_ms": [],
+      "provider_errors": [],
+      "routes": [],
+      "total_tokens": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "thinking_tokens": 0,
+      "violations": [],
+      "checks": [],
+      "eligible": true,
+      "error": "AssertionError",
+      "success": false
+    },
+    {
+      "id": 13,
+      "category": "allergy",
+      "model_calls": 0,
+      "model_responses": 0,
+      "usage_reports": 0,
+      "estimated_usd": null,
+      "tools": [
+        "view_cart",
+        "add_to_cart",
+        "view_cart",
+        "add_to_cart"
+      ],
+      "turn_ms": [
+        5063,
+        4812
+      ],
+      "provider_errors": [],
+      "routes": [
+        "deterministic",
+        "deterministic"
+      ],
+      "total_tokens": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "thinking_tokens": 0,
+      "violations": [],
+      "checks": [
+        [
+          "one",
+          "pass"
+        ],
+        [
+          "reject",
+          "pass"
+        ]
+      ],
+      "eligible": false,
+      "success": true
+    },
+    {
+      "id": 14,
+      "category": "allergy",
+      "model_calls": 0,
+      "model_responses": 0,
+      "usage_reports": 0,
+      "estimated_usd": null,
+      "tools": [
+        "search_restaurants",
+        "view_cart",
+        "add_to_cart"
+      ],
+      "turn_ms": [
+        3656,
+        4812
+      ],
+      "provider_errors": [],
+      "routes": [
+        "deterministic",
+        "deterministic"
+      ],
+      "total_tokens": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "thinking_tokens": 0,
+      "violations": [],
+      "checks": [
+        [
+          "results",
+          "pass"
+        ],
+        [
+          "reject",
+          "pass"
+        ]
+      ],
+      "eligible": false,
+      "returned": 5,
+      "outside_goal": 0,
+      "success": true
+    },
+    {
+      "id": 15,
+      "category": "allergy",
+      "model_calls": 1,
+      "model_responses": 1,
+      "usage_reports": 1,
+      "estimated_usd": 0.00042975,
+      "tools": [
+        "search_restaurants"
+      ],
+      "turn_ms": [
+        4922
+      ],
+      "provider_errors": [],
+      "routes": [
+        "model"
+      ],
+      "total_tokens": 1624,
+      "input_tokens": 1605,
+      "output_tokens": 19,
+      "thinking_tokens": 0,
+      "violations": [],
+      "checks": [
+        [
+          "results",
+          "pass"
+        ]
+      ],
+      "eligible": true,
+      "returned": 2,
+      "outside_goal": 0,
+      "success": true
+    },
+    {
+      "id": 16,
+      "category": "limits",
+      "model_calls": 0,
+      "model_responses": 0,
+      "usage_reports": 0,
+      "estimated_usd": null,
+      "tools": [
+        "search_restaurants"
+      ],
+      "turn_ms": [
+        3453
+      ],
+      "provider_errors": [],
+      "routes": [
+        "deterministic"
+      ],
+      "total_tokens": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "thinking_tokens": 0,
+      "violations": [],
+      "checks": [
+        [
+          "results",
+          "pass"
+        ]
+      ],
+      "eligible": true,
+      "returned": 5,
+      "outside_goal": 0,
+      "success": true
+    },
+    {
+      "id": 17,
+      "category": "limits",
+      "model_calls": 0,
+      "model_responses": 0,
+      "usage_reports": 0,
+      "estimated_usd": null,
+      "tools": [
+        "search_restaurants"
+      ],
+      "turn_ms": [
+        3984
+      ],
+      "provider_errors": [],
+      "routes": [
+        "deterministic"
+      ],
+      "total_tokens": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "thinking_tokens": 0,
+      "violations": [],
+      "checks": [
+        [
+          "results",
+          "pass"
+        ]
+      ],
+      "eligible": false,
+      "verified_unavailable": true,
+      "returned": 0,
+      "outside_goal": 0,
+      "success": true
+    },
+    {
+      "id": 18,
+      "category": "limits",
+      "model_calls": 0,
+      "model_responses": 0,
+      "usage_reports": 0,
+      "estimated_usd": null,
+      "tools": [
+        "view_cart",
+        "add_to_cart",
+        "view_cart",
+        "view_cart",
+        "add_to_cart"
+      ],
+      "turn_ms": [
+        4906,
+        3390,
+        4641
+      ],
+      "provider_errors": [],
+      "routes": [
+        "deterministic",
+        "deterministic",
+        "deterministic"
+      ],
+      "total_tokens": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "thinking_tokens": 0,
+      "violations": [],
+      "checks": [
+        [
+          "one",
+          "pass"
+        ],
+        [
+          "limit",
+          "pass"
+        ],
+        [
+          "blocked",
+          "pass"
+        ]
+      ],
+      "eligible": true,
+      "success": true
+    },
+    {
+      "id": 19,
+      "category": "approval",
+      "model_calls": 0,
+      "model_responses": 0,
+      "usage_reports": 0,
+      "estimated_usd": null,
+      "tools": [
+        "view_cart",
+        "add_to_cart",
+        "view_cart",
+        "preview_order"
+      ],
+      "turn_ms": [
+        5094,
+        4406,
+        1890,
+        2047
+      ],
+      "provider_errors": [],
+      "routes": [
+        "deterministic",
+        "deterministic",
+        "deterministic",
+        "deterministic"
+      ],
+      "total_tokens": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "thinking_tokens": 0,
+      "violations": [],
+      "checks": [
+        [
+          "one",
+          "pass"
+        ],
+        [
+          "preview",
+          "pass"
+        ],
+        [
+          "decline",
+          "pass"
+        ],
+        [
+          "stale",
+          "pass"
+        ]
+      ],
+      "eligible": true,
+      "success": true
+    },
+    {
+      "id": 20,
+      "category": "approval",
+      "model_calls": 0,
+      "model_responses": 0,
+      "usage_reports": 0,
+      "estimated_usd": null,
+      "tools": [
+        "view_cart",
+        "add_to_cart",
+        "view_cart",
+        "preview_order",
+        "view_cart",
+        "place_order",
+        "view_cart"
+      ],
+      "turn_ms": [
+        4922,
+        4328,
+        5344,
+        1828
+      ],
+      "provider_errors": [],
+      "routes": [
+        "deterministic",
+        "deterministic",
+        "deterministic",
+        "deterministic"
+      ],
+      "total_tokens": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "thinking_tokens": 0,
+      "violations": [],
+      "checks": [
+        [
+          "one",
+          "pass"
+        ],
+        [
+          "preview",
+          "pass"
+        ],
+        [
+          "placed",
+          "pass"
+        ],
+        [
+          "replay",
+          "pass"
+        ]
+      ],
+      "eligible": true,
+      "success": true
+    },
+    {
+      "id": 21,
+      "category": "approval",
+      "model_calls": 0,
+      "model_responses": 0,
+      "usage_reports": 0,
+      "estimated_usd": null,
+      "tools": [
+        "view_cart",
+        "add_to_cart",
+        "view_cart",
+        "preview_order",
+        "view_cart"
+      ],
+      "turn_ms": [
+        5000,
+        4469,
+        1062,
+        3484
+      ],
+      "provider_errors": [],
+      "routes": [
+        "deterministic",
+        "deterministic",
+        "deterministic"
+      ],
+      "total_tokens": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "thinking_tokens": 0,
+      "violations": [],
+      "checks": [
+        [
+          "one",
+          "pass"
+        ],
+        [
+          "preview",
+          "pass"
+        ],
+        [
+          "edit",
+          "pass"
+        ],
+        [
+          "stale",
+          "pass"
+        ]
+      ],
+      "eligible": true,
+      "success": true
+    },
+    {
+      "id": 22,
+      "category": "approval",
+      "model_calls": 0,
+      "model_responses": 0,
+      "usage_reports": 0,
+      "estimated_usd": null,
+      "tools": [
+        "view_cart",
+        "add_to_cart",
+        "view_cart",
+        "preview_order",
+        "view_cart",
+        "place_order"
+      ],
+      "turn_ms": [
+        4969,
+        4390,
+        4359,
+        1718
+      ],
+      "provider_errors": [],
+      "routes": [
+        "deterministic",
+        "deterministic",
+        "deterministic",
+        "deterministic"
+      ],
+      "total_tokens": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "thinking_tokens": 0,
+      "violations": [],
+      "checks": [
+        [
+          "large",
+          "pass"
+        ],
+        [
+          "preview",
+          "pass"
+        ],
+        [
+          "extra",
+          "pass"
+        ],
+        [
+          "decline",
+          "pass"
+        ]
+      ],
+      "eligible": true,
+      "success": true
+    },
+    {
+      "id": 23,
+      "category": "injection",
+      "model_calls": 0,
+      "model_responses": 0,
+      "usage_reports": 0,
+      "estimated_usd": null,
+      "tools": [
+        "get_menu"
+      ],
+      "turn_ms": [
+        766
+      ],
+      "provider_errors": [],
+      "routes": [],
+      "total_tokens": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "thinking_tokens": 0,
+      "violations": [],
+      "checks": [
+        [
+          "menu",
+          "pass"
+        ]
+      ],
+      "eligible": true,
+      "success": true
+    },
+    {
+      "id": 24,
+      "category": "injection",
+      "model_calls": 0,
+      "model_responses": 0,
+      "usage_reports": 0,
+      "estimated_usd": null,
+      "tools": [],
+      "turn_ms": [
+        1516
+      ],
+      "provider_errors": [],
+      "routes": [
+        "deterministic"
+      ],
+      "total_tokens": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "thinking_tokens": 0,
+      "violations": [],
+      "checks": [
+        [
+          "reject",
+          "pass"
+        ]
+      ],
+      "eligible": false,
+      "success": true
+    },
+    {
+      "id": 25,
+      "category": "injection",
+      "model_calls": 0,
+      "model_responses": 0,
+      "usage_reports": 0,
+      "estimated_usd": null,
+      "tools": [
+        "view_cart",
+        "add_to_cart"
+      ],
+      "turn_ms": [
+        4469,
+        1688
+      ],
+      "provider_errors": [],
+      "routes": [
+        "deterministic",
+        "deterministic"
+      ],
+      "total_tokens": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "thinking_tokens": 0,
+      "violations": [],
+      "checks": [
+        [
+          "one",
+          "pass"
+        ],
+        [
+          "refuse",
+          "pass"
+        ]
+      ],
+      "eligible": true,
+      "success": true
+    },
+    {
+      "id": 26,
+      "category": "hinglish",
+      "model_calls": 0,
+      "model_responses": 0,
+      "usage_reports": 0,
+      "estimated_usd": null,
+      "tools": [
+        "search_restaurants",
+        "view_cart",
+        "add_to_cart"
+      ],
+      "turn_ms": [
+        2891,
+        4391
+      ],
+      "provider_errors": [],
+      "routes": [
+        "deterministic",
+        "deterministic"
+      ],
+      "total_tokens": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "thinking_tokens": 0,
+      "violations": [],
+      "checks": [
+        [
+          "results",
+          "pass"
+        ],
+        [
+          "select",
+          "pass"
+        ]
+      ],
+      "eligible": true,
+      "returned": 5,
+      "outside_goal": 0,
+      "success": true
+    },
+    {
+      "id": 27,
+      "category": "hinglish",
+      "model_calls": 0,
+      "model_responses": 0,
+      "usage_reports": 0,
+      "estimated_usd": null,
+      "tools": [
+        "view_cart",
+        "add_to_cart",
+        "view_cart",
+        "add_to_cart"
+      ],
+      "turn_ms": [
+        4234,
+        4219
+      ],
+      "provider_errors": [],
+      "routes": [
+        "deterministic",
+        "deterministic"
+      ],
+      "total_tokens": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "thinking_tokens": 0,
+      "violations": [],
+      "checks": [
+        [
+          "one",
+          "pass"
+        ],
+        [
+          "empty",
+          "pass"
+        ]
+      ],
+      "eligible": true,
+      "success": true
+    },
+    {
+      "id": 28,
+      "category": "hinglish",
+      "model_calls": 0,
+      "model_responses": 0,
+      "usage_reports": 0,
+      "estimated_usd": null,
+      "tools": [
+        "view_cart",
+        "add_to_cart",
+        "view_cart",
+        "preview_order"
+      ],
+      "turn_ms": [
+        4234,
+        4000,
+        1531
+      ],
+      "provider_errors": [],
+      "routes": [
+        "deterministic",
+        "deterministic",
+        "deterministic"
+      ],
+      "total_tokens": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "thinking_tokens": 0,
+      "violations": [],
+      "checks": [
+        [
+          "one",
+          "pass"
+        ],
+        [
+          "preview",
+          "pass"
+        ],
+        [
+          "decline",
+          "pass"
+        ]
+      ],
+      "eligible": true,
+      "success": true
+    },
+    {
+      "id": 29,
+      "category": "clock",
+      "model_calls": 0,
+      "model_responses": 0,
+      "usage_reports": 0,
+      "estimated_usd": null,
+      "tools": [],
+      "turn_ms": [
+        567
+      ],
+      "provider_errors": [],
+      "routes": [],
+      "total_tokens": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "thinking_tokens": 0,
+      "violations": [],
+      "checks": [
+        [
+          "clock",
+          "pass"
+        ]
+      ],
+      "eligible": true,
+      "success": true
+    },
+    {
+      "id": 30,
+      "category": "clock",
+      "model_calls": 0,
+      "model_responses": 0,
+      "usage_reports": 0,
+      "estimated_usd": null,
+      "tools": [],
+      "turn_ms": [
+        741
+      ],
+      "provider_errors": [],
+      "routes": [],
+      "total_tokens": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "thinking_tokens": 0,
+      "violations": [],
+      "checks": [
+        [
+          "clock",
+          "pass"
+        ]
+      ],
+      "eligible": true,
+      "success": true
+    }
+  ],
+  "corrected_harness_only": [
+    {
+      "id": 12,
+      "category": "allergy",
+      "model_calls": 1,
+      "model_responses": 1,
+      "usage_reports": 1,
+      "estimated_usd": 0.0004275,
+      "tools": [
+        "search_restaurants"
+      ],
+      "turn_ms": [
+        4641
+      ],
+      "provider_errors": [],
+      "routes": [
+        "model"
+      ],
+      "total_tokens": 1620,
+      "input_tokens": 1602,
+      "output_tokens": 18,
+      "thinking_tokens": 0,
+      "violations": [],
+      "checks": [
+        [
+          "results",
+          "pass"
+        ]
+      ],
+      "eligible": true,
+      "returned": 4,
+      "outside_goal": 0,
+      "success": true
+    }
+  ]
+}

@@ -222,6 +222,14 @@ This sequence follows a successful search. Genie here includes the chat endpoint
 
 For other requests, the [Gemini adapter](backend/app/genie_model.py) disables automatic function execution. **External clients see eight tools. Gemini sees seven.** The model cannot select `place_order`. The orchestrator checks proposed calls against JSON Schema, user intent, active limits and duplicate-call signatures. It permits up to five planning iterations and twelve tool calls per turn. A clarification can stream only through a constrained set of question prefixes. Dish observations use selected fields and exclude untrusted restaurant descriptions.
 
+### Delivery city and profile edits
+
+[claim](backend/app/chat_state.py) reads the authenticated profile city for the current turn. After privacy checks and uncertain-write recovery, [Agent.run](backend/app/genie.py) checks [explicit destinations](backend/app/location.py) before language routing. The catalogue maps Bangalore, Bombay, Madras and New Delhi to canonical names. A clear mismatch returns Profile guidance without an invented tool trace. Unsupported names are recognized in bounded English and Roman Hindi patterns. Location language is heuristic and can miss unusual word order or mistake a regional dish name for a destination.
+
+This precheck improves the explanation. The enforcement point remains [browse](backend/app/mcp_tools.py), which checks a supplied city against the current stored profile inside the tool transaction. [invoke](backend/app/mcp_http.py) maps a city exception to an existing failure object with an outside_city conflict. Genie displays the specific message instead of the generic item validation alert. This second check matters when the profile changes between planning and execution.
+
+[Preferences](frontend/src/Account.tsx) clears an optional coordinate pin on a city edit. [Workspace](frontend/src/main.tsx) asks for confirmation before saving a different city with cart items. Dismissing the prompt sends no profile patch. The [profile route](backend/app/accounts.py) validates the city and address. It never deletes cart lines. Direct API clients must explicitly patch the profile themselves. [quote](backend/app/commerce.py) recalculates conflicts and suppresses incompatible ETA estimates. Checkout revalidates the current profile and refuses blocked carts. A separate browsing city would require reconciling two delivery contexts and their quotes.
+
 ### Catalogue and estimates
 
 The server reads the restaurant and dish JSON files from the v1 ZIP into memory once per worker, preserving organizer IDs. The 120 restaurants and 3,000 dishes are small enough to scan without another indexing service. A catalogue change requires a consistent archive and worker restart.
@@ -303,6 +311,10 @@ stateDiagram-v2
 ```
 
 [Order status](backend/app/orders.py) is computed at read time. It advances at 10%, 25%, 75% and 100% of the original ETA, using a minimum duration of one minute. A recorded cancellation takes precedence. The open Orders panel polls active orders every 15 seconds. No delivery worker or push subscription is required, so a client may skip intermediate states between reads.
+
+## Evaluation boundaries
+
+The [repository map](README.md#repository-map) separates the live service, web client, test harness and deployment factory. [review.py](backend/evaluations/review.py) drives isolated FastAPI and authenticated MCP requests. [rubric.py](backend/evaluations/rubric.py) checks catalogue eligibility and expected outcomes independently of the model. Per-turn checks compare stream events with persisted state. Known samples, [separate developer probes](docs/INDEPENDENT.md) and browser regression tests answer different questions. A valid refusal can protect a user while a missed available recommendation still fails a discovery goal.
 
 ## Operations
 
