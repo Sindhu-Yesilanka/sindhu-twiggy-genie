@@ -12,6 +12,7 @@ from .catalog_queries import search_catalogue
 from .checkout import CheckoutService
 from .commerce import CartService, narrow_diet
 from .database import transaction
+from .location import check_city
 from .order_schemas import Challenge, OrderView, PlaceOrder
 from .orders import OrderService
 from .schemas import MenuResponse, RestaurantSearchParams, RestaurantSearchResponse
@@ -118,8 +119,8 @@ def browse(cart: CartService, args: Search | Menu):
     eta = min((n for n in (active.max_eta, args.max_eta) if n is not None), default=None)
     diet = narrow_diet(active.requested_diet, args.requested_diet)
     if isinstance(args, Search):
-        if args.city is not None and catalog.city(args.city) != stored.city:
-            raise ValueError("Outside saved city")
+        if args.city is not None:
+            check_city(catalog, stored.city, args.city)
         params = args.model_copy(update={
             "lat": stored.location[0] if stored.location else None,
             "lng": stored.location[1] if stored.location else None,

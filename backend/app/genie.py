@@ -9,6 +9,7 @@ from uuid import uuid4
 from jsonschema import Draft202012Validator
 
 from . import hinglish
+from .location import LocationError, check_destination
 from .genie_model import QUESTIONS
 from .genie_policy import (
     Clarify, alternate_search, constrained, correct_cap, explicit_action, extract, merge,
@@ -98,6 +99,8 @@ class Agent:
             self.emit("tool_end", {"name": name, "ok": ok, "latency_ms": round((perf_counter()-start)*1000)})
         if not ok:
             code = (data or {}).get("error", "tool_error")
+            if name == "search_restaurants" and (data or {}).get("conflicts") == ["outside_city"]:
+                raise Clarify(data["message"])
             self.emit("conflict", {"code": code, "conflicts": (data or {}).get("conflicts", [])})
             if self.state.get("unresolved_write"):
                 raise Clarify("I couldn't verify the change. Check your cart and orders before retrying.")
@@ -259,6 +262,11 @@ class Agent:
         protect(text, self.settings.gemini_api_key.get_secret_value() if self.settings.gemini_api_key else "")
         if self.state.get("unresolved_write"):
             return await self.recover()
+        if self.catalog and getattr(self.turn, "city", None):
+            try:
+                check_destination(self.catalog, self.turn.city, text)
+            except LocationError as exc:
+                return self.say(str(exc))
         hindi = bool(hinglish.MARKER.search(text))
         text, routed = hinglish.route(text, self.state)
         if hindi:

@@ -22,6 +22,7 @@ from .accounts import identity, services
 from .commerce import CartError
 from .config import ROOT
 from .database import transaction
+from .location import LocationError
 from .mcp_tools import TOOLS, Failure, execute
 from .orders import OrderError
 
@@ -112,6 +113,8 @@ def invoke(request, name, arguments):
     except HTTPException as exc:
         result = (Failure(error="unauthorized", message="A valid session is required.") if exc.status_code == 401
                   else Failure(error="unavailable", message="Service unavailable."))
+    except LocationError as exc:
+        result = Failure(error="invalid_input", message=str(exc), conflicts=["outside_city"])
     except ValueError:
         result = Failure(error="invalid_input", message="Check the arguments, saved city and catalogue IDs.")
     except Exception:

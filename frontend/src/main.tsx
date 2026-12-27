@@ -313,7 +313,7 @@ function Workspace({ token, exit }: { token: string; exit: (notice: string) => v
     <div className="shell">
       <header>
         <Brand />
-        <button className="location" onClick={() => open('Profile')}>
+        <button className="location" aria-label={profile.city + ', change delivery city in Profile'} onClick={() => open('Profile')}>
           <MapPin />
           {profile.city}
         </button>
@@ -504,6 +504,8 @@ function Workspace({ token, exit }: { token: string; exit: (notice: string) => v
               onSubmit={(e) => {
                 e.preventDefault()
                 const p = preferences(new FormData(e.currentTarget))
+                if (p.city !== profile.city && cart?.items.length &&
+                    !window.confirm('Switch to ' + p.city + '? Your cart will be kept. Checkout is blocked until you remove incompatible items or switch back.')) return
                 void run(async () => {
                   approve(undefined)
                   setProfile(await api.update(p))

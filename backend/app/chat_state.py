@@ -12,7 +12,7 @@ import sqlalchemy as sa
 
 from .accounts import identity, services
 from .database import transaction
-from .models import Conversation
+from .models import Conversation, UserProfile
 
 
 def cipher(token):
@@ -30,6 +30,7 @@ class Turn:
     context: dict
     pending: dict | None
     totals: dict
+    city: str | None = None
 
 
 def claim(request, conversation_id):
@@ -58,7 +59,8 @@ def claim(request, conversation_id):
         row.pending = None  # A crash or interrupted turn cannot resurrect an approval.
         row.lease = uuid4()
         row.lease_until = now + timedelta(seconds=150)
-        return Turn(row.id, owner, row.lease, token, row.context, pending, row.metrics)
+        return Turn(row.id, owner, row.lease, token, row.context, pending, row.metrics,
+                    session.get(UserProfile, owner).city)
 
 
 def save(engine, turn, metrics):

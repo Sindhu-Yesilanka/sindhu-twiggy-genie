@@ -125,6 +125,8 @@ class Catalog:
         if any(d["restaurant_id"] not in self._restaurants for d in dishes):
             raise ValueError("Orphan dish")
         self.cities = {r["city"] for r in restaurants}
+        self.city_aliases = {"bangalore": "bengaluru", "bombay": "mumbai",
+                             "new delhi": "delhi", "madras": "chennai"}
         self.cuisines = frozenset(r["cuisine"] for r in restaurants)
         self.dish_names = frozenset(normalize_query(d["name"]) for d in dishes)
         for r in restaurants:
@@ -161,7 +163,7 @@ class Catalog:
         if not isinstance(value, str):
             raise ValueError("Expected city text")
         key = value.strip().casefold()
-        key = {"bangalore":"bengaluru", "bombay":"mumbai", "new delhi":"delhi", "madras":"chennai"}.get(key, key)
+        key = self.city_aliases.get(key, key)
         match = next((c for c in self.cities if c.casefold() == key), None)
         if not match:
             raise ValueError("Unsupported city")

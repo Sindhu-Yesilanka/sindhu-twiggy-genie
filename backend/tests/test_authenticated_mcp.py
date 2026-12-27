@@ -87,6 +87,20 @@ class ProtectedMCPTests(DatabaseCase):
 
                     yield call, http
 
+    def test_saved_city_and_alias(self):
+        asyncio.run(self.location_checks())
+
+    async def location_checks(self):
+        async with self.sdk(self.auth) as (call, _):
+            normal = await call("search_restaurants", city="Bengaluru")
+            self.assertGreater(normal["count"], 0)
+            self.assertEqual(normal, await call("search_restaurants", city="Bangalore"))
+            for city, explanation in (("Delhi", "Profile"), ("Kolkata", "unsupported")):
+                failure = await call("search_restaurants", True, city=city)
+                self.assertEqual(failure["conflicts"], ["outside_city"])
+                self.assertIn(explanation, failure["message"])
+            self.assertFalse((await call("view_cart"))["items"])
+
     def test_transport_auth_and_origin(self):
         for method in ("GET", "POST", "DELETE"):
             self.assertEqual(self.http.request(method, "/mcp").status_code, 401)
